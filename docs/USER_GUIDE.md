@@ -1,0 +1,55 @@
+# Panduan Pengguna Eric Bot
+
+Panduan untuk member dan admin BaseCamp Erico. Halaman ini diperbarui setiap
+kali ada fitur baru.
+
+## Cara memakai perintah
+
+Setiap perintah bisa dipakai dengan dua cara, hasilnya sama:
+
+- **Slash**: ketik `/` lalu pilih perintah, misalnya `/help`.
+- **Prefix**: ketik di chat, misalnya `!help`.
+
+Untuk perintah prefix yang butuh beberapa isian, pisahkan dengan spasi.
+Isian terakhir boleh berupa kalimat panjang. Gunakan tanda kutip untuk teks
+dengan spasi di tengah: `!contoh "dua kata" lainnya`.
+
+Kalau ada yang salah, bot membalas dengan penjelasan dan contoh penulisan.
+Balasan dari perintah prefix yang hanya untuk kamu akan hilang sendiri
+setelah 15 detik.
+
+## Perintah untuk semua member
+
+| Perintah | Fungsi |
+|---|---|
+| `/help` atau `!help` | Daftar perintah yang bisa kamu pakai |
+| `/menu` | Ringkasan fitur, pilih modul untuk melihat perintahnya |
+| `/status` | Status bot dan modul di server ini |
+| `/ping` | Cek bot aktif dan latensinya |
+
+## Untuk admin (owner dan role admin)
+
+`/setup` hanya bisa dipakai sebagai slash command.
+
+| Perintah | Fungsi |
+|---|---|
+| `/setup lihat` | Lihat pengaturan saat ini |
+| `/setup role admin:@Role mod:@Role dj:@Role` | Tentukan role admin, moderator, dan DJ (isi yang perlu saja) |
+| `/setup modul nama:<modul> aktif:<ya/tidak>` | Nyalakan atau matikan fitur. Daftar perintah langsung diperbarui. |
+| `/setup prefix karakter:<prefix>` | Ganti prefix (default `!`) |
+
+Pertama kali bot masuk, hanya owner yang bisa memakai `/setup`. Atur role
+admin dulu supaya admin lain juga bisa.
+
+## Arti ikon di `/status`
+
+| Ikon | Arti |
+|---|---|
+| ✅ | Modul aktif |
+| ⏸️ | Modul dimatikan lewat `/setup modul` |
+| ⚠️ | Modul belum bisa dipakai karena konfigurasinya belum lengkap (alasannya ditulis) |
+
+## Kalau bot error
+
+Bot menampilkan **kode error** (misalnya `a1b2c3d4`). Kirim kode itu ke admin
+supaya penyebabnya mudah dicari.

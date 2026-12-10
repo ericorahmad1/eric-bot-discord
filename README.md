@@ -1,0 +1,75 @@
+# Eric Bot
+
+A personal Discord bot for a private friends' server, built from small,
+self-contained modules. Every command works both as a slash command (`/help`)
+and with a text prefix (`!help`), from a single definition.
+
+> Status: **phase E1 (foundation)**. The framework and the built-in commands
+> are done; features arrive module by module (see [Roadmap](#roadmap)).
+
+## Features
+
+| Module | What it does | Phase |
+|---|---|---|
+| `core` | `/help`, `/menu`, `/status`, `/ping`, `/setup` | ✅ E1 |
+| `moderation`, `management`, `audit`, `welcome`, `reactionroles` | Server management | E2 |
+| `music` | 24/7 music through Lavalink, queue survives restarts | E3 |
+| `ai` | `/ask`, `/summary` with per-channel memory (Gemini) | E4 |
+| `tickets`, `tempvoice`, `codehelper`, `voicetracker`, `reminders`, `webhooks` | Community & personal tools | E5 |
+
+A sister bot for a public community, Kazawa Bot, will share the same
+framework and modules (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+
+## Tech stack
+
+Node.js 24 · TypeScript (strict) · discord.js 14 · SQLite (better-sqlite3, WAL)
+· zod · pino · Vitest · Docker Compose.
+
+## Quick start
+
+Requirements: Node.js 24, pnpm 10 (`corepack enable`), a Discord application
+and an empty test server.
+
+```bash
+pnpm install
+cp .env.example .env        # fill in token, IDs (see comments in the file)
+pnpm dev                    # answers only in DEV_GUILD_ID
+```
+
+Run it permanently with Docker:
+
+```bash
+docker compose up -d --build
+docker compose logs -f bot
+```
+
+Details: [docs/OPERATIONS.md](docs/OPERATIONS.md). How to use the bot (in
+Indonesian): [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+
+## Development
+
+| Command | Does |
+|---|---|
+| `pnpm dev` | Run with hot reload against the test server |
+| `pnpm check` | Lint + typecheck + tests + shared-code check (what CI runs) |
+| `pnpm build` / `pnpm start` | Compile to `dist/` and run it |
+| `pnpm new:module <name>` | Scaffold a new module |
+
+The code is organised as a small framework (`src/core`) plus one folder per
+feature (`src/modules/<name>`). Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+first, then [docs/ADDING_A_MODULE.md](docs/ADDING_A_MODULE.md).
+
+## Roadmap
+
+E1 foundation → E2 moderation & management → E3 music → E4 AI → E5 community &
+personal tools → E6 hardening. The full plan, in Indonesian, is in
+[docs/SPEC.md](docs/SPEC.md).
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security
+issues: [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)
