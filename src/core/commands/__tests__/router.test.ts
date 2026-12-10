@@ -1,0 +1,275 @@
+import { PermissionsBitField, type ChatInputCommandInteraction, type Message } from 'discord.js';
+import { describe, expect, it, vi } from 'vitest';
+import { defineBotConfig, type BotConfig } from '../../config/bot-config.js';
+import { GuildRepository } from '../../database/guild-repository.js';
+import { EventBus, type BusEvents } from '../../module/event-bus.js';
+import { defineModule } from '../../module/define.js';
+import { ModuleRegistry } from '../../module/registry.js';
+import type { ModuleContext } from '../../module/types.js';
+import {
+  createTestDb,
+  createTestEnv,
+  createTestModuleContext,
+  TEST_GUILD_ID,
+  TEST_OWNER_ID,
+} from '../../testing/index.js';
+import { createSilentLogger } from '../../utils/logger.js';
+import { CommandRouter } from '../router.js';
+import type { CommandContext } from '../types.js';
+
+const USER_ID = '500000000000000001';
+
+interface Setup {
+  router: CommandRouter;
+  calls: { name: string; ctx: CommandContext }[];
+  events: { name: keyof BusEvents; payload: unknown }[];
+  guilds: GuildRepository;
+  enabled: Map<string, boolean>;
+}
+
+function setup(botConfig: BotConfig = defineBotConfig({ id: 't', displayName: 'T' })): Setup {
+  const calls: Setup['calls'] = [];
+  const mod = defineModule({
+    name: 'tools',
+    description: 'Tools',
+    commands: [
+      {
+        name: 'echo',
+        description: 'Echo',
+        options: [{ name: 'text', description: 't', type: 'string', required: true }],
+        cooldownMs: 10_000,
+        async execute(ctx) {
+          calls.push({ name: 'echo', ctx });
+          await ctx.reply(ctx.options.getString('text', true));
+        },
+      },
+      {
+        name: 'cfg',
+        description: 'Config',
+        access: 'admin',
+        subcommands: [
+          {
+            name: 'show',
+            description: 'Show',
+            access: 'everyone',
+            execute: (ctx) => {
+              calls.push({ name: 'cfg show', ctx });
+              return Promise.resolve();
+            },
+          },
+          {
+            name: 'set',
+            description: 'Set',
+            execute: (ctx) => {
+              calls.push({ name: 'cfg set', ctx });
+              return Promise.resolve();
+            },
+          },
+        ],
+      },
+      {
+        name: 'boom',
+        description: 'Fails',
+        execute: () => Promise.reject(new Error('kaboom')),
+      },
+    ],
+  });
+  const db = createTestDb();
+  const guilds = new GuildRepository(db);
+  const bus = new EventBus(createSilentLogger());
+  const events: Setup['events'] = [];
+  for (const name of ['command.denied', 'command.failed'] as const) {
+    bus.on(name, (payload) => {
+      events.push({ name, payload });
+    });
+  }
+  const enabled = new Map<string, boolean>();
+  const ctx: ModuleContext = { ...createTestModuleContext(mod, { db }), bus };
+  const router = new CommandRouter({
+    registry: new ModuleRegistry([mod], {}),
+    guilds,
+    botConfig,
+    env: createTestEnv(),
+    logger: createSilentLogger(),
+    bus,
+    moduleContext: () => ctx,
+    isModuleEnabled: (_guildId, name) => enabled.get(name) ?? true,
+  });
+  return { router, calls, events, guilds, enabled };
+}
+
+function fakeGuild() {
+  return { id: TEST_GUILD_ID, name: 'Test', members: { me: null, fetch: vi.fn() }, client: {} };
+}
+
+function fakeMember(id = USER_ID, roleIds: string[] = []) {
+  return {
+    id,
+    roles: { cache: new Map(roleIds.map((role) => [role, {}])) },
+    permissions: new PermissionsBitField(),
+  };
+}
+
+function slash(
+  name: string,
+  opts: { sub?: string; text?: string; userId?: string; roles?: string[] } = {},
+) {
+  const reply = vi.fn(() => Promise.resolve());
+  const interaction = {
+    commandName: name,
+    guildId: TEST_GUILD_ID,
+    guild: fakeGuild(),
+    member: fakeMember(opts.userId, opts.roles),
+    user: { id: opts.userId ?? USER_ID },
+    channel: null,
+    client: {},
+    deferred: false,
+    replied: false,
+    inCachedGuild: () => true,
+    reply,
+    options: {
+      getSubcommand: () => opts.sub ?? null,
+      getString: (option: string) => (option === 'text' ? (opts.text ?? null) : null),
+    },
+  };
+  return { interaction: interaction as unknown as ChatInputCommandInteraction, reply };
+}
+
+function prefix(content: string, userId = USER_ID) {
+  const sent = { delete: vi.fn(() => Promise.resolve()) };
+  const reply = vi.fn(() => Promise.resolve(sent));
+  const message = {
+    content,
+    author: { id: userId, bot: false },
+    webhookId: null,
+    guildId: TEST_GUILD_ID,
+    guild: fakeGuild(),
+    member: fakeMember(userId),
+    channel: { isSendable: () => true, sendTyping: vi.fn() },
+    client: {},
+    inGuild: () => true,
+    reply,
+  };
+  return { message: message as unknown as Message, reply };
+}
+
+const textOf = (mock: ReturnType<typeof vi.fn>) => JSON.stringify(mock.mock.calls);
+
+describe('CommandRouter: slash', () => {
+  it('runs the command with resolved options and safe mentions', async () => {
+    const s = setup();
+    const { interaction, reply } = slash('echo', { text: 'hi @everyone' });
+    await s.router.handleChatInput(interaction);
+    expect(s.calls.map((c) => c.name)).toEqual(['echo']);
+    expect(reply).toHaveBeenCalledWith({
+      content: 'hi @everyone',
+      allowedMentions: { parse: [], repliedUser: false },
+    });
+  });
+
+  it('denies when the module is switched off and emits an event', async () => {
+    const s = setup();
+    s.enabled.set('tools', false);
+    const { interaction, reply } = slash('echo', { text: 'x' });
+    await s.router.handleChatInput(interaction);
+    expect(s.calls).toHaveLength(0);
+    expect(textOf(reply)).toContain('nonaktif');
+    expect(s.events[0]).toMatchObject({
+      name: 'command.denied',
+      payload: { reason: 'module-disabled' },
+    });
+  });
+
+  it('applies subcommand access overrides', async () => {
+    const s = setup();
+    await s.router.handleChatInput(slash('cfg', { sub: 'show' }).interaction);
+    const denied = slash('cfg', { sub: 'set' });
+    await s.router.handleChatInput(denied.interaction);
+    expect(s.calls.map((c) => c.name)).toEqual(['cfg show']);
+    expect(textOf(denied.reply)).toContain('admin');
+    expect(s.events).toContainEqual({
+      name: 'command.denied',
+      payload: expect.objectContaining({ reason: 'access', command: 'cfg set' }) as unknown,
+    });
+  });
+
+  it('lets owners and the admin role through', async () => {
+    const s = setup();
+    await s.router.handleChatInput(slash('cfg', { sub: 'set', userId: TEST_OWNER_ID }).interaction);
+    s.guilds.update(TEST_GUILD_ID, { adminRoleId: '600000000000000001' });
+    await s.router.handleChatInput(
+      slash('cfg', { sub: 'set', roles: ['600000000000000001'] }).interaction,
+    );
+    expect(s.calls.map((c) => c.name)).toEqual(['cfg set', 'cfg set']);
+  });
+
+  it('enforces cooldowns per user and command', async () => {
+    const s = setup();
+    await s.router.handleChatInput(slash('echo', { text: 'a' }).interaction);
+    const second = slash('echo', { text: 'b' });
+    await s.router.handleChatInput(second.interaction);
+    expect(s.calls).toHaveLength(1);
+    expect(textOf(second.reply)).toContain('Tunggu');
+  });
+
+  it('turns exceptions into an error reply with a code', async () => {
+    const s = setup();
+    const { interaction, reply } = slash('boom');
+    await s.router.handleChatInput(interaction);
+    expect(textOf(reply)).toContain('Kode error');
+    expect(s.events[0]?.name).toBe('command.failed');
+  });
+
+  it('ignores unknown commands', async () => {
+    const s = setup();
+    const { interaction, reply } = slash('nope');
+    await s.router.handleChatInput(interaction);
+    expect(reply).not.toHaveBeenCalled();
+  });
+});
+
+describe('CommandRouter: prefix', () => {
+  it('runs the same command as the slash form', async () => {
+    const s = setup();
+    const { message, reply } = prefix('!echo hello world');
+    await s.router.handleMessage(message);
+    expect(s.calls[0]?.ctx.source).toBe('prefix');
+    expect(reply).toHaveBeenCalledWith({
+      content: 'hello world',
+      allowedMentions: { parse: [], repliedUser: false },
+    });
+  });
+
+  it('routes subcommands', async () => {
+    const s = setup();
+    await s.router.handleMessage(prefix('!cfg show').message);
+    expect(s.calls.map((c) => c.name)).toEqual(['cfg show']);
+  });
+
+  it('explains usage when arguments are missing', async () => {
+    const s = setup();
+    const { message, reply } = prefix('!echo');
+    await s.router.handleMessage(message);
+    expect(s.calls).toHaveLength(0);
+    expect(textOf(reply)).toContain('!echo <text>');
+  });
+
+  it('ignores bots, other prefixes and switched-off prefix', async () => {
+    const s = setup(defineBotConfig({ id: 't', displayName: 'T', prefix: { allowToggle: true } }));
+    const bot = prefix('!echo hi');
+    (bot.message.author as { bot: boolean }).bot = true;
+    await s.router.handleMessage(bot.message);
+    await s.router.handleMessage(prefix('?echo hi').message);
+    s.guilds.update(TEST_GUILD_ID, { prefixEnabled: false });
+    await s.router.handleMessage(prefix('!echo hi').message);
+    expect(s.calls).toHaveLength(0);
+  });
+
+  it('keeps prefix on when the bot does not allow toggling it', async () => {
+    const s = setup(defineBotConfig({ id: 't', displayName: 'T', prefix: { allowToggle: false } }));
+    s.guilds.ensure(TEST_GUILD_ID, 'Test', { prefix: '!' });
+    s.guilds.update(TEST_GUILD_ID, { prefixEnabled: false });
+    await s.router.handleMessage(prefix('!echo hi').message);
+    expect(s.calls).toHaveLength(1);
+  });
+});
