@@ -5,6 +5,15 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.4.0)
+- New module **management** (🧰 Manajemen Server): `/role add|remove`, `/channel lock|unlock` (restores the exact previous permissions), `/slowmode`, `/announce`; `management.*` bus events; table `management_channel_locks`.
+- Audit logs management actions with the moderator, and logs a `/role` change once instead of twice.
+- `parseDuration` / `describeDuration` moved from moderation to `#core`; `opt.role()` / `opt.channel()` test helpers.
+
+### Eric Bot
+- Registers the management module.
+
+
 ### Shared (v0.3.0)
 - New module **audit** (📋 Audit Log): message deletes/edits (with text when allowed), member join/leave, roles, nicknames, voice, roles/channels, bans, moderation actions and refused commands; posted to the audit channel and stored in `audit_logs`; daily retention job; `/audit lihat|channel|isi|cari`.
 - `BotConfig.audit` (`retentionDays`, `storeMessageContent`); `AnyEventHandler` exported from `#core`.

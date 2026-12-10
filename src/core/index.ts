@@ -56,4 +56,5 @@ export {
   successEmbed,
   warningEmbed,
 } from './ui/embeds.js';
+export { describeDuration, parseDuration } from './utils/duration.js';
 export type { Logger } from './utils/logger.js';

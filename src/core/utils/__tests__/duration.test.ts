@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, parseDuration } from '../duration.js';
+import { describeDuration, parseDuration } from '../duration.js';
 
 describe('parseDuration', () => {
   it.each([
@@ -15,15 +15,20 @@ describe('parseDuration', () => {
     expect(parseDuration(text)).toBe(ms);
   });
 
+  it('can treat a bare number as seconds', () => {
+    expect(parseDuration('30', 's')).toBe(30_000);
+    expect(parseDuration('2m', 's')).toBe(120_000);
+  });
+
   it.each(['', 'abc', '10x', 'm10', '1.5h'])('rejects %j', (text) => {
     expect(parseDuration(text)).toBeNull();
   });
 });
 
-describe('formatDuration', () => {
+describe('describeDuration', () => {
   it('writes Indonesian units', () => {
-    expect(formatDuration(90 * 60_000)).toBe('1 jam 30 menit');
-    expect(formatDuration(86_400_000 + 5_000)).toBe('1 hari 5 detik');
-    expect(formatDuration(0)).toBe('0 detik');
+    expect(describeDuration(90 * 60_000)).toBe('1 jam 30 menit');
+    expect(describeDuration(86_400_000 + 5_000)).toBe('1 hari 5 detik');
+    expect(describeDuration(0)).toBe('0 detik');
   });
 });

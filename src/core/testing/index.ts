@@ -4,7 +4,7 @@
  * objects are minimal stand-ins; pass your own via `overrides` when a test
  * needs more of them.
  */
-import type { Client, Guild, GuildMember, User } from 'discord.js';
+import type { Client, Guild, GuildBasedChannel, GuildMember, Role, User } from 'discord.js';
 import type { CommandContext, ReplyOptions, ReplyPayload } from '../commands/types.js';
 import { ResolvedOptions, type ResolvedOption } from '../commands/context.js';
 import { addressFor } from '../persona/persona.js';
@@ -178,6 +178,8 @@ export const opt = {
     user,
     member,
   }),
+  role: (role: Role): ResolvedOption => ({ type: 'role', role }),
+  channel: (channel: GuildBasedChannel): ResolvedOption => ({ type: 'channel', channel }),
 };
 
 /** Text of a recorded reply: its content, or the description of its first embed. */

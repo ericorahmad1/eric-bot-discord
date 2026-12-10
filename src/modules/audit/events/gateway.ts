@@ -1,6 +1,7 @@
 import { defineEvent, type AnyEventHandler, type ModuleContext } from '#core';
 import { AuditLogEvent, type Guild } from 'discord.js';
 import { recorderFor } from '../context.js';
+import { roleKey } from '../recorder.js';
 import type { AuditEntry } from '../types.js';
 
 /**
@@ -97,19 +98,6 @@ const memberLeft = defineEvent('guildMemberRemove', async (ctx, member) => {
 
 const memberUpdated = defineEvent('guildMemberUpdate', async (ctx, before, after) => {
   if (before.partial) return;
-  const everyone = after.guild.id;
-  const added = after.roles.cache.filter((r) => r.id !== everyone && !before.roles.cache.has(r.id));
-  const removed = before.roles.cache.filter(
-    (r) => r.id !== everyone && !after.roles.cache.has(r.id),
-  );
-  if (added.size > 0 || removed.size > 0) {
-    await record(ctx, {
-      guildId: after.guild.id,
-      type: 'member.rolesChanged',
-      targetId: after.id,
-      data: { added: [...added.keys()], removed: [...removed.keys()] },
-    });
-  }
   if (before.nickname !== after.nickname) {
     await record(ctx, {
       guildId: after.guild.id,
@@ -118,6 +106,24 @@ const memberUpdated = defineEvent('guildMemberUpdate', async (ctx, before, after
       data: { from: before.nickname, to: after.nickname },
     });
   }
+  const everyone = after.guild.id;
+  const added = after.roles.cache.filter((r) => r.id !== everyone && !before.roles.cache.has(r.id));
+  const removed = before.roles.cache.filter(
+    (r) => r.id !== everyone && !after.roles.cache.has(r.id),
+  );
+  if (added.size + removed.size === 0) return;
+  if (added.size + removed.size === 1) {
+    // Maybe /role did it; that is logged with its moderator, so skip this copy.
+    const roleId = [...added.keys(), ...removed.keys()][0]!;
+    await settle();
+    if (recorderFor(ctx).recent.consume(roleKey(after.id, roleId))) return;
+  }
+  await record(ctx, {
+    guildId: after.guild.id,
+    type: 'member.rolesChanged',
+    targetId: after.id,
+    data: { added: [...added.keys()], removed: [...removed.keys()] },
+  });
 });
 
 const voiceChanged = defineEvent('voiceStateUpdate', async (ctx, before, after) => {

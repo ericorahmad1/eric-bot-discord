@@ -1,6 +1,6 @@
-import { defineCommand } from '#core';
+import { defineCommand, describeDuration, parseDuration } from '#core';
 import { PermissionFlagsBits } from 'discord.js';
-import { CLEAR_WORDS, MAX_TIMEOUT_MS, formatDuration, parseDuration } from '../duration.js';
+import { CLEAR_WORDS, MAX_TIMEOUT_MS } from '../duration.js';
 import { actionEmbed, noticeEmbed } from '../views.js';
 import {
   auditReason,
@@ -49,7 +49,7 @@ export const timeoutCommand = defineCommand({
     }
 
     const action = clear ? 'untimeout' : 'timeout';
-    const detail = clear ? undefined : `selama ${formatDuration(duration)}`;
+    const detail = clear ? undefined : `selama ${describeDuration(duration)}`;
     await target.member.timeout(clear ? null : duration, auditReason(ctx, reason));
     const delivered = await notify(
       target.user,
