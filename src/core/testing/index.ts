@@ -7,6 +7,7 @@
 import type { Client, Guild, GuildMember, User } from 'discord.js';
 import type { CommandContext, ReplyOptions, ReplyPayload } from '../commands/types.js';
 import { ResolvedOptions, type ResolvedOption } from '../commands/context.js';
+import { addressFor } from '../persona/persona.js';
 import { defineBotConfig, type BotConfig } from '../config/bot-config.js';
 import type { BaseEnv } from '../config/env.js';
 import { openDatabase, type Db } from '../database/connection.js';
@@ -117,6 +118,8 @@ export interface TestContextOptions {
   guildConfig?: Partial<GuildConfig>;
   source?: 'slash' | 'prefix';
   userId?: string;
+  /** Caller's display name (default "Tester"); owners get `persona.ownerTitle` instead. */
+  displayName?: string;
   commandName?: string;
   overrides?: Partial<Pick<CommandContext, 'client' | 'guild' | 'member' | 'user' | 'channel'>>;
 }
@@ -128,6 +131,8 @@ export function createTestContext(options: TestContextOptions): TestCommandConte
   let deferred = false;
   const guildConfig = options.module.guilds.ensure(TEST_GUILD_ID, 'Test Guild', { prefix: '!' });
   const user = { id: userId, username: 'tester', bot: false } as unknown as User;
+  const owners = options.module.env.OWNER_IDS;
+  const displayName = options.displayName ?? 'Tester';
   return {
     source: options.source ?? 'slash',
     client: (options.overrides?.client ?? {}) as Client<true>,
@@ -142,6 +147,8 @@ export function createTestContext(options: TestContextOptions): TestCommandConte
     logger: options.module.logger,
     options: new ResolvedOptions(new Map(Object.entries(options.options ?? {}))),
     commandName: options.commandName ?? 'test',
+    isOwner: owners.includes(userId),
+    addressAs: addressFor({ id: userId, displayName }, owners, options.module.botConfig.persona),
     replies,
     get deferred() {
       return deferred;

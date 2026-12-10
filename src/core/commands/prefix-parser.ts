@@ -20,8 +20,12 @@ export interface Invocation {
 /** Splits `!name rest...`; returns null when the message is not a prefix command. */
 export function parseInvocation(content: string, prefix: string): Invocation | null {
   if (!prefix || !content.startsWith(prefix)) return null;
-  const body = content.slice(prefix.length).trimStart();
-  const match = /^(\S+)\s*([\s\S]*)$/.exec(body);
+  return parseCommandText(content.slice(prefix.length));
+}
+
+/** Splits "name rest of line" without a prefix (used after a bot mention). */
+export function parseCommandText(text: string): Invocation | null {
+  const match = /^(\S+)\s*([\s\S]*)$/.exec(text.trimStart());
   if (!match?.[1]) return null;
   return { name: match[1].toLowerCase(), rest: match[2] ?? '' };
 }

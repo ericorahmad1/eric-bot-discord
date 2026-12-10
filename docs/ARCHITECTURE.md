@@ -74,6 +74,10 @@ same `CommandContext`:
 - `ctx.defer()`: slash `deferReply`, or the typing indicator
 - `ctx.module`: the module context (db, logger, bus, settings)
 - `ctx.botConfig`, `ctx.guildConfig`
+- `ctx.addressAs`: how to address the caller ("Tuan" for Eric's owner, else their display name); `ctx.isOwner`
+
+`@Bot <command>` works like the prefix; a bare mention gets a greeting
+(`persona.respondToMention`).
 
 Access levels are `everyone < mod < admin < owner` (SPEC §8.2). Subcommands
 can override their parent's level.

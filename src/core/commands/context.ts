@@ -199,6 +199,8 @@ interface ContextBase {
   logger: Logger;
   options: CommandOptions;
   commandName: string;
+  isOwner: boolean;
+  addressAs: string;
 }
 
 export function createSlashContext(

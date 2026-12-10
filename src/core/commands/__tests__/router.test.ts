@@ -18,6 +18,7 @@ import { CommandRouter } from '../router.js';
 import type { CommandContext } from '../types.js';
 
 const USER_ID = '500000000000000001';
+const BOT_ID = '500000000000000009';
 
 interface Setup {
   router: CommandRouter;
@@ -105,6 +106,7 @@ function fakeGuild() {
 function fakeMember(id = USER_ID, roleIds: string[] = []) {
   return {
     id,
+    displayName: id === TEST_OWNER_ID ? 'Owner' : 'Member',
     roles: { cache: new Map(roleIds.map((role) => [role, {}])) },
     permissions: new PermissionsBitField(),
   };
@@ -146,7 +148,7 @@ function prefix(content: string, userId = USER_ID) {
     guild: fakeGuild(),
     member: fakeMember(userId),
     channel: { isSendable: () => true, sendTyping: vi.fn() },
-    client: {},
+    client: { user: { id: BOT_ID } },
     inGuild: () => true,
     reply,
   };
@@ -271,5 +273,50 @@ describe('CommandRouter: prefix', () => {
     s.guilds.update(TEST_GUILD_ID, { prefixEnabled: false });
     await s.router.handleMessage(prefix('!echo hi').message);
     expect(s.calls).toHaveLength(1);
+  });
+});
+
+describe('CommandRouter: persona and mentions', () => {
+  const eric = () =>
+    defineBotConfig({ id: 't', displayName: 'T', persona: { ownerTitle: 'Tuan' } });
+
+  it('tells commands how to address the caller', async () => {
+    const s = setup(eric());
+    await s.router.handleMessage(prefix('!echo hi', TEST_OWNER_ID).message);
+    await s.router.handleMessage(prefix('!echo hi').message);
+    expect(s.calls.map((c) => [c.ctx.isOwner, c.ctx.addressAs])).toEqual([
+      [true, 'Tuan'],
+      [false, 'Member'],
+    ]);
+  });
+
+  it('runs commands after a bot mention, even with prefix off', async () => {
+    const s = setup(defineBotConfig({ id: 't', displayName: 'T', prefix: { allowToggle: true } }));
+    s.guilds.ensure(TEST_GUILD_ID, 'Test', { prefix: '!' });
+    s.guilds.update(TEST_GUILD_ID, { prefixEnabled: false });
+    await s.router.handleMessage(prefix(`<@${BOT_ID}> echo hi`).message);
+    expect(s.calls.map((c) => c.name)).toEqual(['echo']);
+  });
+
+  it('greets a bare mention (once per cooldown) and addresses the owner by title', async () => {
+    const s = setup(eric());
+    const first = prefix(`<@${BOT_ID}>`, TEST_OWNER_ID);
+    await s.router.handleMessage(first.message);
+    expect(textOf(first.reply)).toMatch(/Tuan/);
+    expect(textOf(first.reply)).toContain('"parse":[]');
+
+    const again = prefix(`<@${BOT_ID}> apa kabar`, TEST_OWNER_ID);
+    await s.router.handleMessage(again.message);
+    expect(again.reply).not.toHaveBeenCalled();
+    expect(s.calls).toHaveLength(0);
+  });
+
+  it('stays quiet on mentions when respondToMention is off', async () => {
+    const s = setup(
+      defineBotConfig({ id: 't', displayName: 'T', persona: { respondToMention: false } }),
+    );
+    const m = prefix(`<@${BOT_ID}>`);
+    await s.router.handleMessage(m.message);
+    expect(m.reply).not.toHaveBeenCalled();
   });
 });

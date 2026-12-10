@@ -13,8 +13,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 - Dispatcher with the dev/prod guild split; only it subscribes to Discord events.
 - SQLite with WAL, forward-only migrations, daily backups with 7-file rotation, backup before migrations.
 - Built-in `core` module: `/ping`, `/help`, `/menu`, `/status`, `/setup`.
+- Persona: `BotConfig.persona` (owner title, mention replies, time zone). `@Bot <command>` runs commands; a bare mention gets a time-of-day greeting; `ctx.addressAs` / `ctx.isOwner` for replies.
 - Test helpers (`#core/testing`), module template and `pnpm new:module`, import-boundary lint rule, `shared.lock`.
 
 ### Eric Bot
-- `bot.config.ts`: owner + admin role access, prefix always on, auto-leave unlisted servers.
+- `bot.config.ts`: addresses the owner as "Tuan"; owner + admin role access, prefix always on, auto-leave unlisted servers.
 - Dockerfile and docker-compose for running on the local machine.

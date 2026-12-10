@@ -26,7 +26,15 @@ import {
   resolvePrefixOptions,
   resolveSlashOptions,
 } from './context.js';
-import { formatUsage, nextToken, parseArguments, parseInvocation } from './prefix-parser.js';
+import { addressFor, mentionGreeting, stripBotMention } from '../persona/persona.js';
+import {
+  formatUsage,
+  nextToken,
+  parseArguments,
+  parseCommandText,
+  parseInvocation,
+  type Invocation,
+} from './prefix-parser.js';
 import type { AccessLevel, BotSubcommand, CommandContext, CommandOption } from './types.js';
 
 export interface RouterDeps {
@@ -62,6 +70,9 @@ interface Prepared {
   deny(text: string): Promise<void>;
 }
 
+/** Repeated bare mentions from one user get one greeting per this window. */
+const MENTION_GREETING_COOLDOWN_MS = 10_000;
+
 function toTarget(entry: CommandEntry, sub?: BotSubcommand): Target | null {
   const command = entry.command;
   const runnable = sub ?? command;
@@ -92,6 +103,18 @@ export class CommandRouter {
       userId: member.id,
       roleIds: [...member.roles.cache.keys()],
       permissions: member.permissions,
+    };
+  }
+
+  private caller(member: GuildMember): { isOwner: boolean; addressAs: string } {
+    const owners = this.deps.env.OWNER_IDS;
+    return {
+      isOwner: owners.includes(member.id),
+      addressAs: addressFor(
+        { id: member.id, displayName: member.displayName },
+        owners,
+        this.deps.botConfig.persona,
+      ),
     };
   }
 
@@ -209,6 +232,7 @@ export class CommandRouter {
       }),
       options: resolveSlashOptions(interaction, target.options),
       commandName: fullName,
+      ...this.caller(interaction.member),
     });
     await this.execute(prepared, ctx);
   }
@@ -216,12 +240,21 @@ export class CommandRouter {
   async handleMessage(message: Message): Promise<void> {
     if (!message.inGuild() || message.author.bot || message.webhookId) return;
     const guildConfig = this.guildConfig(message.guild);
-    if (this.deps.botConfig.prefix.allowToggle && !guildConfig.prefixEnabled) return;
+    const { botConfig } = this.deps;
+    const prefixOn = !botConfig.prefix.allowToggle || guildConfig.prefixEnabled;
 
-    const invocation = parseInvocation(message.content, guildConfig.prefix);
-    if (!invocation) return;
-    const entry = this.deps.registry.findCommand(invocation.name);
-    if (!entry) return;
+    // "@Bot help" works like "!help" (even with prefix off); "@Bot" alone gets a greeting.
+    const botId = message.client.user?.id;
+    const afterMention =
+      botConfig.persona.respondToMention && botId ? stripBotMention(message.content, botId) : null;
+    let invocation: Invocation | null = null;
+    if (afterMention !== null) invocation = parseCommandText(afterMention);
+    else if (prefixOn) invocation = parseInvocation(message.content, guildConfig.prefix);
+    const entry = invocation ? this.deps.registry.findCommand(invocation.name) : undefined;
+    if (!invocation || !entry) {
+      if (afterMention !== null) await this.greet(message, guildConfig, prefixOn);
+      return;
+    }
 
     const reply = async (text: string) => {
       const sent = await message.reply(normalizePayload({ embeds: [errorEmbed(text)] }));
@@ -293,8 +326,27 @@ export class CommandRouter {
       }),
       options,
       commandName: fullName,
+      ...this.caller(member),
     });
     await this.execute(prepared, ctx);
+  }
+
+  private async greet(
+    message: Message<true>,
+    guildConfig: GuildConfig,
+    prefixOn: boolean,
+  ): Promise<void> {
+    const key = `${message.guildId}:${message.author.id}:@mention`;
+    if (this.cooldowns.hit(key, MENTION_GREETING_COOLDOWN_MS) > 0) return;
+    const member = message.member ?? (await message.guild.members.fetch(message.author.id));
+    const text = mentionGreeting({
+      addressAs: this.caller(member).addressAs,
+      botName: this.deps.botConfig.displayName,
+      prefixHelp: prefixOn ? `${guildConfig.prefix}help` : null,
+      now: new Date(),
+      timeZone: this.deps.botConfig.persona.timeZone,
+    });
+    await message.reply(normalizePayload(text));
   }
 
   /** Routes `<module>:<id>[:data]` buttons and select menus to the owning module. */

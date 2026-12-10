@@ -27,7 +27,9 @@ export function createPing(): BotCommand {
     description: 'Cek apakah bot aktif dan berapa latensinya',
     async execute(ctx) {
       const ws = ctx.client.ws.ping;
-      await ctx.reply(`🏓 Pong! Latensi gateway: **${ws >= 0 ? `${ws} ms` : 'belum terukur'}**`);
+      await ctx.reply(
+        `🏓 Pong, ${ctx.addressAs}! Latensi gateway: **${ws >= 0 ? `${ws} ms` : 'belum terukur'}**`,
+      );
     },
   });
 }
@@ -39,7 +41,11 @@ export function createHelp(getRuntime: RuntimeProvider): BotCommand {
     aliases: ['bantuan'],
     async execute(ctx) {
       const runtime = getRuntime();
-      const embed = infoEmbed(ctx.botConfig, `Bantuan ${ctx.botConfig.displayName}`);
+      const embed = infoEmbed(
+        ctx.botConfig,
+        `Bantuan ${ctx.botConfig.displayName}`,
+        `Halo, ${ctx.addressAs}. Ini perintah yang bisa kamu pakai:`,
+      );
       for (const module of enabledModules(ctx, getRuntime)) {
         const lines = visibleCommands(module, runtime, ctx.member, ctx.guildConfig);
         if (lines.length === 0) continue;

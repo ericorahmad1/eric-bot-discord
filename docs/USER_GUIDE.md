@@ -14,9 +14,18 @@ Untuk perintah prefix yang butuh beberapa isian, pisahkan dengan spasi.
 Isian terakhir boleh berupa kalimat panjang. Gunakan tanda kutip untuk teks
 dengan spasi di tengah: `!contoh "dua kata" lainnya`.
 
+Bisa juga dengan **mention bot**: `@Eric Bot help` sama dengan `!help`. Mention
+saja tanpa perintah akan dibalas sapaan.
+
 Kalau ada yang salah, bot membalas dengan penjelasan dan contoh penulisan.
 Balasan dari perintah prefix yang hanya untuk kamu akan hilang sendiri
 setelah 15 detik.
+
+## Menyapa bot
+
+Mention bot tanpa perintah, misalnya `@Eric Bot` atau `@Eric Bot apa kabar`,
+dan bot membalas sapaan sesuai waktu (pagi, siang, sore, atau malam WIB).
+Owner bot dipanggil **Tuan**; member lain dipanggil dengan nama tampilannya.
 
 ## Perintah untuk semua member
 

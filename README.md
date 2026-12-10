@@ -11,7 +11,7 @@ and with a text prefix (`!help`), from a single definition.
 
 | Module | What it does | Phase |
 |---|---|---|
-| `core` | `/help`, `/menu`, `/status`, `/ping`, `/setup` | ✅ E1 |
+| `core` | `/help`, `/menu`, `/status`, `/ping`, `/setup`; replies to mentions with a greeting | ✅ E1 |
 | `moderation`, `management`, `audit`, `welcome`, `reactionroles` | Server management | E2 |
 | `music` | 24/7 music through Lavalink, queue survives restarts | E3 |
 | `ai` | `/ask`, `/summary` with per-channel memory (Gemini) | E4 |

@@ -14,4 +14,7 @@ export const botConfig = defineBotConfig({
   prefix: { default: '!', allowToggle: false },
   // Management is for the owner and the configured admin role only (SPEC D5).
   access: { trustDiscordPermissions: false },
+  // The owner is addressed as "Tuan". To rename the bot later, change displayName
+  // (and the name/avatar in the Developer Portal); id stays so data is kept.
+  persona: { ownerTitle: 'Tuan' },
 });

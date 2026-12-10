@@ -4,6 +4,12 @@
  */
 export { createBot, runBot, type BotHandle, type CreateBotOptions } from './bot/create-bot.js';
 export { defineBotConfig, type BotConfig, type BotConfigInput } from './config/bot-config.js';
+export {
+  addressFor,
+  mentionGreeting,
+  timeOfDayGreeting,
+  type Addressee,
+} from './persona/persona.js';
 export type { BaseEnv } from './config/env.js';
 export type {
   AccessLevel,
