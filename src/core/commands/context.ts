@@ -211,6 +211,7 @@ export function createSlashContext(
   return {
     ...base,
     source: 'slash',
+    message: null,
     client: interaction.client,
     guild: interaction.guild,
     member: interaction.member,
@@ -243,6 +244,7 @@ export function createPrefixContext(
   return {
     ...base,
     source: 'prefix',
+    message,
     client: message.client,
     guild: message.guild,
     member,

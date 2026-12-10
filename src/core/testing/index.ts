@@ -121,7 +121,9 @@ export interface TestContextOptions {
   /** Caller's display name (default "Tester"); owners get `persona.ownerTitle` instead. */
   displayName?: string;
   commandName?: string;
-  overrides?: Partial<Pick<CommandContext, 'client' | 'guild' | 'member' | 'user' | 'channel'>>;
+  overrides?: Partial<
+    Pick<CommandContext, 'client' | 'guild' | 'member' | 'user' | 'channel' | 'message'>
+  >;
 }
 
 /** A CommandContext that records every reply instead of talking to Discord. */
@@ -135,6 +137,7 @@ export function createTestContext(options: TestContextOptions): TestCommandConte
   const displayName = options.displayName ?? 'Tester';
   return {
     source: options.source ?? 'slash',
+    message: options.overrides?.message ?? null,
     client: (options.overrides?.client ?? {}) as Client<true>,
     guild:
       options.overrides?.guild ?? ({ id: TEST_GUILD_ID, name: 'Test Guild' } as unknown as Guild),
@@ -170,6 +173,11 @@ export const opt = {
   integer: (value: number): ResolvedOption => ({ type: 'integer', value }),
   number: (value: number): ResolvedOption => ({ type: 'number', value }),
   boolean: (value: boolean): ResolvedOption => ({ type: 'boolean', value }),
+  user: (user: User, member: GuildMember | null = null): ResolvedOption => ({
+    type: 'user',
+    user,
+    member,
+  }),
 };
 
 /** Text of a recorded reply: its content, or the description of its first embed. */
