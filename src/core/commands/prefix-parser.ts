@@ -107,11 +107,14 @@ function convert(option: CommandOption, token: string): RawArgument | string {
  * Maps prefix text onto option definitions in order. The last string option
  * swallows the rest of the text, so `!announce hello world` works without quotes.
  */
+const NUMERIC = /^-?\d+(\.\d+)?$/;
+
 export function parseArguments(rest: string, options: readonly CommandOption[]): ParseResult {
   const args = new Map<string, RawArgument>();
   let remaining = rest;
   for (const [index, option] of options.entries()) {
     const isLast = index === options.length - 1;
+    const before = remaining;
     let token: string | null;
     if (isLast && option.type === 'string' && !option.choices) {
       const text = remaining.trim();
@@ -128,6 +131,19 @@ export function parseArguments(rest: string, options: readonly CommandOption[]):
     }
     const converted = convert(option, token);
     if (typeof converted === 'string') {
+      // An optional number/boolean/mention that doesn't match is simply skipped, so
+      // "!ban @user spam" works when an optional "days" option sits before the reason.
+      // A number that is out of range is still an error: it was clearly meant for this option.
+      const numeric = option.type === 'integer' || option.type === 'number';
+      if (
+        !option.required &&
+        option.type !== 'string' &&
+        !isLast &&
+        !(numeric && NUMERIC.test(token))
+      ) {
+        remaining = before;
+        continue;
+      }
       return { ok: false, error: `\`${option.name}\` ${converted}` };
     }
     args.set(option.name, converted);

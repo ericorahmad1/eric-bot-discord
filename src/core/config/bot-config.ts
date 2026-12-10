@@ -38,10 +38,21 @@ export interface BotConfig {
   persona: {
     /** Word used for bot owners in replies (e.g. "Tuan"). null = their display name, like everyone else. */
     ownerTitle: string | null;
+    /**
+     * How the bot refers to itself ("saya", "Hamba"). Every user-facing
+     * sentence in the first person uses `selfRef()` instead of a fixed word.
+     */
+    selfReference: string;
     /** Reply when mentioned: `@Bot help` runs a command, `@Bot` alone gets a greeting. */
     respondToMention: boolean;
     /** IANA time zone for time-of-day greetings. */
     timeZone: string;
+    /**
+     * Reply to slash commands while the process that should answer is down
+     * (e.g. dev stopped, or prod rebuilding), instead of Discord's "The
+     * application did not respond". Nothing can answer when no process runs.
+     */
+    maintenanceMessage: string;
   };
 }
 
@@ -55,8 +66,10 @@ export type BotConfigInput = Pick<BotConfig, 'id' | 'displayName'> &
 export function defineBotConfig(input: BotConfigInput): BotConfig {
   const persona = {
     ownerTitle: null,
+    selfReference: 'saya',
     respondToMention: true,
     timeZone: 'Asia/Jakarta',
+    maintenanceMessage: 'Bot sedang dalam perbaikan. Coba lagi sebentar lagi, ya.',
     ...input.persona,
   };
   if (!isValidTimeZone(persona.timeZone)) {

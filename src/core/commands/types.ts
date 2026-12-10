@@ -5,6 +5,7 @@ import type {
   GuildBasedChannel,
   GuildMember,
   GuildTextBasedChannel,
+  Message,
   MessageMentionOptions,
   Role,
   User,
@@ -101,11 +102,13 @@ export interface CommandContext {
   readonly options: CommandOptions;
   /** Full invoked name, e.g. `setup module`. */
   readonly commandName: string;
+  /** The message that invoked a prefix command; null for slash commands. */
+  readonly message: Message<true> | null;
   /** Whether the caller is in OWNER_IDS. */
   readonly isOwner: boolean;
   /** How to address the caller in replies: `persona.ownerTitle` for owners, else their display name. */
   readonly addressAs: string;
-  /** Slash: deferReply. Prefix: typing indicator. Needed for work longer than ~3 seconds. */
+  /** Slash: deferReply. Prefix: typing indicator. Call it first when work may take over ~2 seconds. */
   defer(options?: ReplyOptions): Promise<void>;
   reply(payload: ReplyPayload, options?: ReplyOptions): Promise<void>;
 }

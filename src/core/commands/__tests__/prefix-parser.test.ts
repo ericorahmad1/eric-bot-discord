@@ -56,7 +56,8 @@ describe('parseArguments', () => {
   });
 
   it('validates numbers and ranges', () => {
-    expect(parseArguments('123456789012345678 abc', options)).toMatchObject({ ok: false });
+    // A non-number skips the optional `days` and becomes the reason instead.
+    expect(parseArguments('123456789012345678 abc', options)).toMatchObject({ ok: true });
     expect(parseArguments('123456789012345678 9', options)).toEqual({
       ok: false,
       error: '`days` maksimal 7',
@@ -75,6 +76,22 @@ describe('parseArguments', () => {
     expect(parseArguments('ya', flag)).toMatchObject({ ok: true });
     expect(parseArguments('off', flag)).toMatchObject({ ok: true });
     expect(parseArguments('maybe', flag)).toMatchObject({ ok: false });
+  });
+
+  it('skips an optional number that does not match, leaving the token for the next option', () => {
+    const ban: CommandOption[] = [
+      { name: 'user', description: 'u', type: 'user', required: true },
+      { name: 'days', description: 'd', type: 'integer', minValue: 0, maxValue: 7 },
+      { name: 'reason', description: 'r', type: 'string' },
+    ];
+    const withDays = parseArguments('123456789012345678 3 spam links', ban);
+    expect(withDays.ok && withDays.args.get('days')).toEqual({ type: 'integer', value: 3 });
+    const without = parseArguments('123456789012345678 spam links', ban);
+    expect(without.ok && without.args.has('days')).toBe(false);
+    expect(without.ok && without.args.get('reason')).toEqual({
+      type: 'string',
+      value: 'spam links',
+    });
   });
 
   it('rejects extra arguments when no string option swallows them', () => {

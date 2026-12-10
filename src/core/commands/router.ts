@@ -347,6 +347,7 @@ export class CommandRouter {
     const member = message.member ?? (await message.guild.members.fetch(message.author.id));
     const text = mentionGreeting({
       addressAs: this.caller(member).addressAs,
+      self: this.deps.botConfig.persona.selfReference,
       botName: this.deps.botConfig.displayName,
       prefixHelp: prefixOn ? `${guildConfig.prefix}help` : null,
       now: new Date(),

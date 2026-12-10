@@ -39,10 +39,15 @@ server:
 https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=PERMISSIONS
 ```
 
-`PERMISSIONS` for phase E1: `379904` (View Channels, Send Messages, Embed
-Links, Attach Files, Read Message History, Use External Emojis). Later phases
-need more; `/status` lists missing permissions, and each phase updates this
-number.
+`PERMISSIONS` with the moderation module: `1099512015878` (View Channels,
+Send Messages, Embed Links, Attach Files, Read Message History, Use External
+Emojis, Moderate Members, Kick Members, Ban Members, Manage Messages). Later
+phases need more; `/status` lists missing permissions, and each phase updates
+this number. Re-opening the invite link on a server the bot is already in just
+updates its permissions.
+
+The bot's role must be **above** the roles of members it moderates and the
+roles it hands out (Server Settings → Roles → drag the bot role up).
 
 ## 4. Run for development
 
@@ -116,6 +121,7 @@ the container user's ownership: `mkdir backups && sudo chown 1000:1000 backups`.
 | `Discord rejected the intents` | Turn on Message Content + Server Members intents (step 1) |
 | `Discord rejected DISCORD_TOKEN` | Reset the token and update `.env` |
 | Invite fails: "integration requires code grant" | Bot tab → turn *Requires OAuth2 Code Grant* off, then open the invite link again |
+| "The application did not respond" | No bot process is running for that server. Start `pnpm dev` (test server) or `docker compose up -d` (main server). While only one of them runs, the other server gets the maintenance message instead |
 | Slash commands missing | They register per server at start; check the bot was invited with `applications.commands` |
 | A module shows ⚠️ in `/status` | Its env variables are missing (the reason is shown) |
 | Error with a code like `a1b2c3d4` | Search the logs for that code |

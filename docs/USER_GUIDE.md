@@ -25,7 +25,8 @@ setelah 15 detik.
 
 Mention bot tanpa perintah, misalnya `@Eric Bot` atau `@Eric Bot apa kabar`,
 dan bot membalas sapaan sesuai waktu (pagi, siang, sore, atau malam WIB).
-Owner bot dipanggil **Tuan**; member lain dipanggil dengan nama tampilannya.
+Bot menyebut dirinya **Hamba**. Owner bot dipanggil **Tuan**; member lain
+dipanggil dengan nama tampilannya.
 
 ## Perintah untuk semua member
 
@@ -50,6 +51,24 @@ Owner bot dipanggil **Tuan**; member lain dipanggil dengan nama tampilannya.
 Pertama kali bot masuk, hanya owner yang bisa memakai `/setup`. Atur role
 admin dulu supaya admin lain juga bisa.
 
+## Moderasi (owner, role admin, dan role mod)
+
+| Perintah | Fungsi |
+|---|---|
+| `/warn user alasan` | Beri peringatan. User mendapat DM, peringatan tercatat. |
+| `/warnings lihat user` | Lihat peringatan aktif seorang member |
+| `/warnings hapus nomor` | Cabut peringatan (nomornya ada di `/warnings lihat`) |
+| `/timeout user durasi alasan` | Bisukan sementara. Durasi: `10m` (menit), `2j` (jam), `1d` (hari), `1h30m`; maks. 28 hari. Tulis `lepas` untuk mencabut. |
+| `/kick user alasan` | Keluarkan dari server (masih bisa masuk lagi lewat undangan) |
+| `/ban user hapus_pesan alasan` | Ban, juga untuk user yang sudah keluar (pakai ID). `hapus_pesan` = hapus pesannya dari 0-7 hari terakhir. |
+| `/purge jumlah user` | Hapus sampai 100 pesan terakhir di channel (umur < 14 hari), bisa hanya dari satu user |
+
+Contoh prefix: `!warn @Budi spam link`, `!timeout @Budi 10m flood`, `!ban @Budi 1 raid`.
+
+Bot menolak kalau target adalah kamu sendiri, bot, pemilik server, owner bot,
+atau member dengan role setara/lebih tinggi. Supaya bisa timeout, kick, dan ban,
+**role bot harus di atas role member** (Server Settings → Roles).
+
 ## Arti ikon di `/status`
 
 | Ikon | Arti |
@@ -57,6 +76,13 @@ admin dulu supaya admin lain juga bisa.
 | ✅ | Fitur aktif |
 | ⏸️ | Fitur dimatikan lewat `/setup modul` |
 | ⚠️ | Fitur belum tersedia karena konfigurasinya belum lengkap (admin bisa melihat detailnya) |
+
+## Kalau bot sedang maintenance
+
+Saat bot diperbarui atau sedang diperbaiki, perintah slash dijawab dengan pesan
+maintenance, bukan "The application did not respond". Tunggu sebentar lalu
+coba lagi. Kalau bot benar-benar mati (komputer server mati), Discord tetap
+menampilkan pesan bawaannya.
 
 ## Kalau bot error
 

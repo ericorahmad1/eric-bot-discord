@@ -7,6 +7,7 @@ export { defineBotConfig, type BotConfig, type BotConfigInput } from './config/b
 export {
   addressFor,
   mentionGreeting,
+  selfRef,
   timeOfDayGreeting,
   type Addressee,
 } from './persona/persona.js';
