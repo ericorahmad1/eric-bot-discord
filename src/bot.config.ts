@@ -1,0 +1,17 @@
+import { defineBotConfig } from '#core';
+
+/**
+ * Eric Bot: personal bot for one private server (SPEC §4). Everything that
+ * makes it behave differently from Kazawa Bot belongs in this file.
+ */
+export const botConfig = defineBotConfig({
+  id: 'eric-bot',
+  displayName: 'Eric Bot',
+  embedColor: 0x3ba55d,
+  // Only BaseCamp Erico (+ the test server) may keep this bot.
+  autoLeaveUnlistedGuilds: true,
+  // Prefix commands are always on for friends.
+  prefix: { default: '!', allowToggle: false },
+  // Management is for the owner and the configured admin role only (SPEC D5).
+  access: { trustDiscordPermissions: false },
+});
