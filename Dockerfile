@@ -2,7 +2,7 @@
 # One image for the bot. better-sqlite3 is compiled for Linux here, separately
 # from the Windows build in your local node_modules (SPEC §14.1).
 
-FROM node:24-bookworm-slim AS base
+FROM node:25-bookworm-slim AS base
 WORKDIR /app
 RUN corepack enable
 # Build tools are only used if no prebuilt better-sqlite3 binary matches.
@@ -20,7 +20,7 @@ RUN pnpm build
 FROM base AS prod-deps
 RUN pnpm install --frozen-lockfile --prod
 
-FROM node:24-bookworm-slim AS runtime
+FROM node:25-bookworm-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
