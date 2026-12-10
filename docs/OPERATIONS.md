@@ -8,6 +8,8 @@ local Windows PC for now; a VPS comes later with the same files.
 1. <https://discord.com/developers/applications> → your application.
 2. **Bot** tab:
    - *Public Bot*: **off** (only you can invite it).
+   - *Requires OAuth2 Code Grant*: **off**. If it is on, inviting fails with
+     "integration requires code grant".
    - *Privileged Gateway Intents*: turn on **Message Content** and **Server Members**.
    - *Reset Token* → copy it into `.env` as `DISCORD_TOKEN`. Never paste it anywhere else.
 3. **General Information**: copy *Application ID* into `DISCORD_CLIENT_ID`.
@@ -113,6 +115,7 @@ the container user's ownership: `mkdir backups && sudo chown 1000:1000 backups`.
 | `Invalid environment` on start | The listed variables are missing or wrong in `.env` |
 | `Discord rejected the intents` | Turn on Message Content + Server Members intents (step 1) |
 | `Discord rejected DISCORD_TOKEN` | Reset the token and update `.env` |
+| Invite fails: "integration requires code grant" | Bot tab → turn *Requires OAuth2 Code Grant* off, then open the invite link again |
 | Slash commands missing | They register per server at start; check the bot was invited with `applications.commands` |
 | A module shows ⚠️ in `/status` | Its env variables are missing (the reason is shown) |
 | Error with a code like `a1b2c3d4` | Search the logs for that code |
