@@ -16,5 +16,9 @@ export const botConfig = defineBotConfig({
   access: { trustDiscordPermissions: false },
   // The owner is addressed as "Tuan". To rename the bot later, change displayName
   // (and the name/avatar in the Developer Portal); id stays so data is kept.
-  persona: { ownerTitle: 'Tuan' },
+  persona: {
+    ownerTitle: 'Tuan',
+    maintenanceMessage:
+      '🛠️ Saat ini Tuanku sedang melakukan maintenance dan improvement terhadap sistem saya. Mohon bersabar, ya.',
+  },
 });

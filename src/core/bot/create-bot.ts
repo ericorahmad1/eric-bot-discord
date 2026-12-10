@@ -18,6 +18,7 @@ import type { ModuleContext, ModuleDefinition } from '../module/types.js';
 import { Scheduler, type ScheduledTask } from '../scheduler/scheduler.js';
 import { createLogger, type Logger } from '../utils/logger.js';
 import { Dispatcher } from './dispatcher.js';
+import { createFallbackResponder } from './fallback.js';
 import { createGuildFilter, isAllowedGuild } from './guild-filter.js';
 
 const HOUR = 3_600_000;
@@ -271,6 +272,10 @@ export async function createBot(options: CreateBotOptions): Promise<BotHandle> {
     else if (interaction.isMessageComponent()) await router.handleComponent(interaction);
   });
   dispatcher.on('messageCreate', 'core', (message) => router.handleMessage(message));
+  const fallback = createFallbackResponder({ message: config.persona.maintenanceMessage, logger });
+  dispatcher.onOtherGuilds('interactionCreate', 'core', async (interaction) => {
+    if (interaction.isChatInputCommand()) await fallback(interaction);
+  });
   for (const module of registry.available()) {
     const ctx = contextOf(module.name);
     for (const handler of module.events ?? []) {

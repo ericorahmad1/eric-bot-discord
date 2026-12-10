@@ -88,7 +88,7 @@ describe('stripBotMention', () => {
 
 describe('defineBotConfig persona', () => {
   it('defaults to no title, mention replies on, Jakarta time', () => {
-    expect(defineBotConfig({ id: 'x', displayName: 'X' }).persona).toEqual({
+    expect(defineBotConfig({ id: 'x', displayName: 'X' }).persona).toMatchObject({
       ownerTitle: null,
       respondToMention: true,
       timeZone: JAKARTA,

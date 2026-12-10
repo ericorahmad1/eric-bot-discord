@@ -42,6 +42,12 @@ export interface BotConfig {
     respondToMention: boolean;
     /** IANA time zone for time-of-day greetings. */
     timeZone: string;
+    /**
+     * Reply to slash commands while the process that should answer is down
+     * (e.g. dev stopped, or prod rebuilding), instead of Discord's "The
+     * application did not respond". Nothing can answer when no process runs.
+     */
+    maintenanceMessage: string;
   };
 }
 
@@ -57,6 +63,7 @@ export function defineBotConfig(input: BotConfigInput): BotConfig {
     ownerTitle: null,
     respondToMention: true,
     timeZone: 'Asia/Jakarta',
+    maintenanceMessage: 'Bot sedang dalam perbaikan. Coba lagi sebentar lagi, ya.',
     ...input.persona,
   };
   if (!isValidTimeZone(persona.timeZone)) {

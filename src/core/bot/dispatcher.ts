@@ -9,6 +9,8 @@ interface Registration {
   handler: (...args: unknown[]) => unknown;
   /** Extra per-guild gate, e.g. "is this module enabled here". */
   gate?: (guildId: string) => boolean;
+  /** 'other' = only for guilds the *other* process (dev/prod) serves. */
+  scope: 'own' | 'other';
 }
 
 /**
@@ -37,8 +39,21 @@ export class Dispatcher {
     list.push({
       owner,
       handler: handler as (...args: unknown[]) => unknown,
+      scope: 'own',
       ...(gate ? { gate } : {}),
     });
+    this.handlers.set(event, list);
+  }
+
+  /**
+   * Framework only: a handler for events in guilds the other process serves
+   * (prod for the dev guild, dev for the rest). Used to answer when that
+   * process is down.
+   */
+  onOtherGuilds<K extends keyof ClientEvents>(event: K, owner: string, handler: Handler<K>): void {
+    if (this.attached) throw new Error('Register handlers before calling attach()');
+    const list = this.handlers.get(event) ?? [];
+    list.push({ owner, handler: handler as (...args: unknown[]) => unknown, scope: 'other' });
     this.handlers.set(event, list);
   }
 
@@ -48,8 +63,13 @@ export class Dispatcher {
     for (const [event, registrations] of this.handlers) {
       this.client.on(event, (...args: unknown[]) => {
         const guildId = extractGuildId(args);
-        if (!this.handlesGuild(guildId)) return;
+        const own = this.handlesGuild(guildId);
         for (const registration of registrations) {
+          if (registration.scope === 'other') {
+            if (own || guildId === null) continue;
+          } else if (!own) {
+            continue;
+          }
           if (guildId !== null && registration.gate && !registration.gate(guildId)) continue;
           Promise.resolve()
             .then(() => registration.handler(...args))
