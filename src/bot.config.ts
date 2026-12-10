@@ -18,7 +18,9 @@ export const botConfig = defineBotConfig({
   // (and the name/avatar in the Developer Portal); id stays so data is kept.
   persona: {
     ownerTitle: 'Tuan',
+    // The bot calls itself "Hamba" ("Ada yang bisa Hamba bantu?").
+    selfReference: 'Hamba',
     maintenanceMessage:
-      '🛠️ Saat ini Tuanku sedang melakukan maintenance dan improvement terhadap sistem saya. Mohon bersabar, ya.',
+      '🛠️ Saat ini Tuanku sedang melakukan maintenance dan improvement terhadap sistem Hamba. Mohon bersabar, ya.',
   },
 });

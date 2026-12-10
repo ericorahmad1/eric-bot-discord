@@ -20,6 +20,18 @@ export function addressFor(
   return person.displayName;
 }
 
+/**
+ * The bot's word for itself, e.g. "saya" or "Hamba". With `atStart`, the
+ * first letter is capitalised for the start of a sentence.
+ */
+export function selfRef(
+  persona: Pick<BotConfig['persona'], 'selfReference'>,
+  atStart = false,
+): string {
+  const word = persona.selfReference;
+  return atStart ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+}
+
 /** Hour of day (0-23) in an IANA time zone. */
 export function hourIn(now: Date, timeZone: string): number {
   const hour = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone })
@@ -48,6 +60,8 @@ export function isValidTimeZone(timeZone: string): boolean {
 
 export interface GreetingInput {
   addressAs: string;
+  /** The bot's word for itself (`persona.selfReference`). */
+  self: string;
   botName: string;
   /** `!help`, or null when prefix commands are off in this guild. */
   prefixHelp: string | null;
@@ -57,13 +71,19 @@ export interface GreetingInput {
   pick?: (count: number) => number;
 }
 
-type Opener = (greet: string, who: string, bot: string) => string;
-const FIRST_OPENER: Opener = (greet, who) => `${greet}, ${who}! Ada yang bisa saya bantu?`;
+type Opener = (
+  greet: string,
+  who: string,
+  bot: string,
+  me: (atStart?: boolean) => string,
+) => string;
+const FIRST_OPENER: Opener = (greet, who, _bot, me) =>
+  `${greet}, ${who}! Ada yang bisa ${me()} bantu?`;
 const OPENERS: readonly Opener[] = [
   FIRST_OPENER,
   (greet, who, bot) => `${greet}, ${who}. ${bot} siap membantu.`,
   (greet, who) => `Hadir, ${who}! ${greet}.`,
-  (greet, who) => `${greet}, ${who}. Saya di sini kalau dibutuhkan.`,
+  (greet, who, _bot, me) => `${greet}, ${who}. ${me(true)} di sini kalau dibutuhkan.`,
 ];
 
 /** Reply for a mention without a command. */
@@ -72,7 +92,7 @@ export function mentionGreeting(input: GreetingInput): string {
   const greet = timeOfDayGreeting(input.now, input.timeZone);
   const opener = OPENERS[pick(OPENERS.length) % OPENERS.length] ?? FIRST_OPENER;
   const help = input.prefixHelp ? `\`/help\` atau \`${input.prefixHelp}\`` : '`/help`';
-  return `${opener(greet, input.addressAs, input.botName)}\nKetik ${help} untuk melihat perintah yang tersedia.`;
+  return `${opener(greet, input.addressAs, input.botName, (atStart) => selfRef({ selfReference: input.self }, atStart))}\nKetik ${help} untuk melihat perintah yang tersedia.`;
 }
 
 /**

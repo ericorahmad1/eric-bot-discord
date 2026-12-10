@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkTarget, type TargetFacts } from '../checks.js';
+import { checkTarget, problemText, type TargetFacts } from '../checks.js';
 
 const facts = (patch: Partial<TargetFacts> = {}): TargetFacts => ({
   actorId: 'mod',
@@ -20,26 +20,40 @@ describe('checkTarget', () => {
   });
 
   it('protects self, the bot, the server owner and bot owners', () => {
-    expect(checkTarget('warn', facts({ targetId: 'mod' }))).toMatch(/dirimu sendiri/);
-    expect(checkTarget('ban', facts({ targetId: 'bot' }))).toMatch(/diri saya/);
-    expect(checkTarget('ban', facts({ targetId: 'guild-owner' }))).toMatch(/Pemilik server/);
-    expect(checkTarget('timeout', facts({ targetId: 'bot-owner' }))).toMatch(/Owner bot/);
+    expect(checkTarget('warn', facts({ targetId: 'mod' }))).toBe('self');
+    expect(checkTarget('ban', facts({ targetId: 'bot' }))).toBe('bot');
+    expect(checkTarget('ban', facts({ targetId: 'guild-owner' }))).toBe('server-owner');
+    expect(checkTarget('timeout', facts({ targetId: 'bot-owner' }))).toBe('bot-owner');
   });
 
   it('blocks equal or higher roles, except for bot owners and the server owner', () => {
-    expect(checkTarget('kick', facts({ targetTopRole: 10 }))).toMatch(/role kamu/);
+    expect(checkTarget('kick', facts({ targetTopRole: 10 }))).toBe('above-actor');
     expect(checkTarget('kick', facts({ targetTopRole: 10, actorIsBotOwner: true }))).toBeNull();
     expect(checkTarget('kick', facts({ targetTopRole: 10, actorId: 'guild-owner' }))).toBeNull();
   });
 
   it('needs the bot role above the target, except for warnings', () => {
     const high = facts({ actorIsBotOwner: true, targetTopRole: 25 });
-    expect(checkTarget('timeout', high)).toMatch(/role bot/);
+    expect(checkTarget('timeout', high)).toBe('above-bot');
     expect(checkTarget('warn', high)).toBeNull();
   });
 
   it('allows banning users who are not in the server, nothing else', () => {
     expect(checkTarget('ban', facts({ targetTopRole: null }))).toBeNull();
-    expect(checkTarget('kick', facts({ targetTopRole: null }))).toMatch(/bukan member/);
+    expect(checkTarget('kick', facts({ targetTopRole: null }))).toBe('not-member');
+  });
+});
+
+describe('problemText', () => {
+  it("speaks in the bot's own voice", () => {
+    expect(problemText('bot', { selfReference: 'Hamba' })).toBe(
+      'Hamba tidak bisa melakukan itu pada diri Hamba sendiri.',
+    );
+    expect(problemText('bot', { selfReference: 'saya' })).toBe(
+      'Saya tidak bisa melakukan itu pada diri saya sendiri.',
+    );
+    expect(problemText('above-bot', { selfReference: 'Hamba' })).toMatch(
+      /^Role user itu .* role Hamba\./,
+    );
   });
 });

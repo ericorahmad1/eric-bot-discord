@@ -79,6 +79,7 @@ Batasan yang perlu diketahui: Discord mengizinkan beberapa sesi gateway dengan t
 | Retensi `audit_logs` | 180 hari | 30 hari |
 | Prefix `!` | Selalu aktif | Aktif secara default, bisa dimatikan per guild |
 | Sapaan untuk owner | **"Tuan"** (`persona.ownerTitle`) | Nama tampilan (tanpa gelar) |
+| Bot menyebut dirinya | **"Hamba"** (`persona.selfReference`) | "saya" |
 | Balas mention | `@Bot help` menjalankan perintah; `@Bot` saja dibalas sapaan sesuai waktu (WIB) | Sama |
 
 **Nama bot** diambil dari `displayName` di `bot.config.ts` dan bisa diganti kapan saja (ubah juga nama/avatar di Developer Portal). `id` tetap, supaya database tidak berubah. Mulai E4, mention tanpa perintah bisa diteruskan ke modul AI dengan persona yang sama.
@@ -643,5 +644,6 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5.3 | 2026-12-10 | Persona bot: `BotConfig.persona` (`ownerTitle`, `respondToMention`, `timeZone`). Eric memanggil owner "Tuan"; perintah bisa dipanggil lewat mention; mention tanpa perintah dibalas sapaan. Nama bot tetap dari `displayName` agar mudah diganti. | Permintaan owner: bot lebih interaktif dan punya persona sendiri |
 | 5.4 | 2026-12-10 | Nama modul untuk user: `label` + `emoji` di `defineModule` (mis. `core` tampil sebagai "🧭 Umum"). Nama internal tidak lagi tampil di `/help`, `/menu`, `/status`, `/setup`. Detail konfigurasi teknis di `/status` hanya terlihat admin. | Permintaan owner: tampilan lebih ramah, tidak membuka detail backend |
 | 5.5 | 2026-12-10 | E2 moderasi: tabel `moderation_warnings` (prefiks modul, ganti `warnings` di §9), `/warnings` punya subcommand `lihat`/`hapus`. **Fallback maintenance**: proses dev dan prod saling menjawab slash command yang tidak terjawab ~2,3 detik dengan `persona.maintenanceMessage` (Eric: "Saat ini Tuanku sedang melakukan maintenance…"). Bila tidak ada proses yang jalan, Discord tetap menampilkan pesan bawaannya. | Permintaan owner: ganti "The application did not respond" dengan pesan yang ramah |
+| 5.6 | 2026-12-10 | `persona.selfReference`: Eric menyebut dirinya "Hamba" (Kazawa tetap "saya"). Semua kalimat orang pertama di kode bersama memakai `selfRef()`, tidak boleh "saya" tertulis langsung. | Permintaan owner |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.

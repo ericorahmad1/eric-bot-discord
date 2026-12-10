@@ -1,7 +1,7 @@
 import { defineCommand } from '#core';
 import { PermissionFlagsBits } from 'discord.js';
 import { actionEmbed, noticeEmbed } from '../views.js';
-import { auditReason, fail, notify, reasonOption, resolveTarget } from './shared.js';
+import { auditReason, cannot, fail, notify, reasonOption, resolveTarget } from './shared.js';
 
 export const banCommand = defineCommand({
   name: 'ban',
@@ -28,7 +28,7 @@ export const banCommand = defineCommand({
     const target = await resolveTarget(ctx, 'ban');
     if (!target) return;
     if (target.member && !target.member.bannable) {
-      await fail(ctx, 'Saya tidak bisa mem-ban member itu. Cek posisi role bot.');
+      await fail(ctx, cannot(ctx, 'mem-ban member itu. Cek posisi role bot.'));
       return;
     }
     const reason = ctx.options.getString('alasan');

@@ -2,7 +2,15 @@ import { defineCommand } from '#core';
 import { PermissionFlagsBits } from 'discord.js';
 import { CLEAR_WORDS, MAX_TIMEOUT_MS, formatDuration, parseDuration } from '../duration.js';
 import { actionEmbed, noticeEmbed } from '../views.js';
-import { auditReason, fail, notify, reasonOption, resolveTarget, userOption } from './shared.js';
+import {
+  auditReason,
+  cannot,
+  fail,
+  notify,
+  reasonOption,
+  resolveTarget,
+  userOption,
+} from './shared.js';
 
 export const timeoutCommand = defineCommand({
   name: 'timeout',
@@ -36,7 +44,7 @@ export const timeoutCommand = defineCommand({
       return;
     }
     if (!target.member.moderatable) {
-      await fail(ctx, 'Saya tidak bisa men-timeout member itu (admin tidak bisa di-timeout).');
+      await fail(ctx, cannot(ctx, 'men-timeout member itu (admin tidak bisa di-timeout).'));
       return;
     }
 

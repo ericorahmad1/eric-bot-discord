@@ -1,6 +1,6 @@
-import { errorEmbed, type CommandContext, type CommandOption } from '#core';
+import { errorEmbed, selfRef, type CommandContext, type CommandOption } from '#core';
 import type { EmbedBuilder, GuildMember, User } from 'discord.js';
-import { checkTarget, type TargetAction } from '../checks.js';
+import { checkTarget, problemText, type TargetAction } from '../checks.js';
 
 export const userOption = (description: string): CommandOption => ({
   name: 'user',
@@ -45,10 +45,15 @@ export async function resolveTarget(
     targetTopRole: member ? member.roles.highest.position : null,
   });
   if (problem) {
-    await fail(ctx, problem);
+    await fail(ctx, problemText(problem, ctx.botConfig.persona));
     return null;
   }
   return { user, member };
+}
+
+/** "Hamba tidak bisa …" / "Saya tidak bisa …" in the bot's own voice. */
+export function cannot(ctx: CommandContext, rest: string): string {
+  return `${selfRef(ctx.botConfig.persona, true)} tidak bisa ${rest}`;
 }
 
 export async function fail(ctx: CommandContext, text: string): Promise<void> {

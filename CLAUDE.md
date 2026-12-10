@@ -30,7 +30,7 @@ SPEC §15; plan changes are recorded in SPEC §19.
 6. Schema changes = a new file in the module's `migrations/` (forward-only). Never edit a merged migration. Tables are prefixed with the module name and reference only framework tables.
 7. Config via env validated by zod. Module env goes in `defineModule({ env })`; missing → module off, invalid → startup fails. No secrets or real IDs in code, tests or docs.
 8. `ai_mode = 'persistent'` only where `BotConfig` allows it.
-9. User-facing strings in Indonesian; code, comments, README in English; `docs/USER_GUIDE.md` in Indonesian.
+9. When the bot speaks in the first person, use `selfRef(ctx.botConfig.persona)` ("Hamba" in Eric Bot, "saya" by default), never a fixed "saya"; address the caller with `ctx.addressAs`. User-facing strings in Indonesian; code, comments, README in English; `docs/USER_GUIDE.md` in Indonesian.
 10. Changing `src/core`, shared modules, `templates/`, `eslint/` or the two scripts requires `pnpm shared:bump` and a "Shared" CHANGELOG entry.
 11. Git: branch per change, Conventional Commits with the module as scope, one module per PR. Never merge; the owner merges.
 12. If a library version or Discord/Lavalink/Gemini/YouTube/Twitch behaviour differs from SPEC, stop and report. Don't guess.

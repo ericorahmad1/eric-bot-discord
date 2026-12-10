@@ -1,7 +1,15 @@
 import { defineCommand } from '#core';
 import { PermissionFlagsBits } from 'discord.js';
 import { actionEmbed, noticeEmbed } from '../views.js';
-import { auditReason, fail, notify, reasonOption, resolveTarget, userOption } from './shared.js';
+import {
+  auditReason,
+  cannot,
+  fail,
+  notify,
+  reasonOption,
+  resolveTarget,
+  userOption,
+} from './shared.js';
 
 export const kickCommand = defineCommand({
   name: 'kick',
@@ -13,7 +21,7 @@ export const kickCommand = defineCommand({
     const target = await resolveTarget(ctx, 'kick');
     if (!target?.member) return;
     if (!target.member.kickable) {
-      await fail(ctx, 'Saya tidak bisa mengeluarkan member itu. Cek posisi role bot.');
+      await fail(ctx, cannot(ctx, 'mengeluarkan member itu. Cek posisi role bot.'));
       return;
     }
     const reason = ctx.options.getString('alasan');

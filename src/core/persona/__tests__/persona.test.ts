@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defineBotConfig } from '../../config/bot-config.js';
 import {
+  selfRef,
   addressFor,
   hourIn,
   mentionGreeting,
@@ -29,6 +30,14 @@ describe('addressFor', () => {
   });
 });
 
+describe('selfRef', () => {
+  it('capitalises only at the start of a sentence', () => {
+    expect(selfRef({ selfReference: 'saya' })).toBe('saya');
+    expect(selfRef({ selfReference: 'saya' }, true)).toBe('Saya');
+    expect(selfRef({ selfReference: 'Hamba' })).toBe('Hamba');
+  });
+});
+
 describe('time of day', () => {
   it('reads the hour in the configured time zone', () => {
     expect(hourIn(jakarta(0), JAKARTA)).toBe(0);
@@ -50,6 +59,7 @@ describe('time of day', () => {
 describe('mentionGreeting', () => {
   const base = {
     addressAs: 'Tuan',
+    self: 'saya',
     botName: 'Eric Bot',
     now: jakarta(8),
     timeZone: JAKARTA,
@@ -59,6 +69,15 @@ describe('mentionGreeting', () => {
   it('greets with the title and points to help', () => {
     expect(mentionGreeting({ ...base, prefixHelp: '!help' })).toBe(
       'Selamat pagi, Tuan! Ada yang bisa saya bantu?\nKetik `/help` atau `!help` untuk melihat perintah yang tersedia.',
+    );
+  });
+
+  it('refers to itself with the configured word', () => {
+    expect(mentionGreeting({ ...base, self: 'Hamba', prefixHelp: null })).toMatch(
+      /^Selamat pagi, Tuan! Ada yang bisa Hamba bantu\?/,
+    );
+    expect(mentionGreeting({ ...base, self: 'Hamba', prefixHelp: null, pick: () => 3 })).toMatch(
+      /Hamba di sini kalau dibutuhkan/,
     );
   });
 

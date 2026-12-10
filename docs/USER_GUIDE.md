@@ -25,7 +25,8 @@ setelah 15 detik.
 
 Mention bot tanpa perintah, misalnya `@Eric Bot` atau `@Eric Bot apa kabar`,
 dan bot membalas sapaan sesuai waktu (pagi, siang, sore, atau malam WIB).
-Owner bot dipanggil **Tuan**; member lain dipanggil dengan nama tampilannya.
+Bot menyebut dirinya **Hamba**. Owner bot dipanggil **Tuan**; member lain
+dipanggil dengan nama tampilannya.
 
 ## Perintah untuk semua member
 
