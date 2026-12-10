@@ -8,6 +8,13 @@ updates:
       dev-dependencies:
         dependency-type: development
     open-pull-requests-limit: 5
+    ignore:
+      # Node major upgrades are a deliberate choice (LTS only, SPEC §2); types follow the runtime.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # TypeScript 7 is not supported by typescript-eslint yet (SPEC §19, 5.2).
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -16,3 +23,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Stay on the current Node LTS; odd majors (25, 27) are never LTS.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
