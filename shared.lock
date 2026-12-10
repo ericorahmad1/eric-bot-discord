@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "hash": "b877b01ee2984066e6478d2a047985073b1de763242f86d0854feff30a978012",
+  "shared": [
+    "src/core",
+    "src/modules",
+    "templates",
+    "eslint",
+    "scripts/new-module.ts",
+    "scripts/shared-lock.ts"
+  ],
+  "botOnlyModules": []
+}

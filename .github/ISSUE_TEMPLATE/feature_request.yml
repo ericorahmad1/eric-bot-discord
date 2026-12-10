@@ -1,0 +1,23 @@
+name: Feature idea
+description: Suggest a new module or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Commands, who may use them, what gets stored.
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - Shared (useful for both bots)
+        - Only this bot
+        - Not sure

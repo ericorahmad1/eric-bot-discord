@@ -78,6 +78,10 @@ Batasan yang perlu diketahui: Discord mengizinkan beberapa sesi gateway dengan t
 | Audit pesan dihapus/diedit | Isi pesan disimpan | **Hanya metadata** (isi bisa diaktifkan admin) |
 | Retensi `audit_logs` | 180 hari | 30 hari |
 | Prefix `!` | Selalu aktif | Aktif secara default, bisa dimatikan per guild |
+| Sapaan untuk owner | **"Tuan"** (`persona.ownerTitle`) | Nama tampilan (tanpa gelar) |
+| Balas mention | `@Bot help` menjalankan perintah; `@Bot` saja dibalas sapaan sesuai waktu (WIB) | Sama |
+
+**Nama bot** diambil dari `displayName` di `bot.config.ts` dan bisa diganti kapan saja (ubah juga nama/avatar di Developer Portal). `id` tetap, supaya database tidak berubah. Mulai E4, mention tanpa perintah bisa diteruskan ke modul AI dengan persona yang sama.
 
 ---
 
@@ -511,8 +515,10 @@ Modul kecil boleh menggabungkan file (misalnya tanpa `jobs/`), tetapi pemisahan 
 import { defineModule } from '#core';
 
 export default defineModule({
-  name: 'reminders',
-  description: 'Personal reminders: /remind, /reminders',
+  name: 'reminders',                  // id internal (folder, DB, log); tidak terlihat user
+  label: 'Pengingat',                 // nama yang terlihat user
+  emoji: '⏰',
+  description: 'Pengingat pribadi: /remind, /reminders',
   intents: [],
   permissions: [PermissionFlagsBits.SendMessages],
   settings: remindersSettings,        // zod
@@ -634,5 +640,7 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5 | 2026-12-10 | **2 repo saja** (`eric-bot`, `kazawa-bot`), masing-masing berisi kode bersama yang identik; tanpa npm dan tanpa repo deploy. **Eric-Bot dikerjakan lebih dulu** (fase E1–E6), Kazawa menyusul (K1–K3). Kedua bot punya **modul yang sama**; hanya `streams` yang khusus Kazawa, sisanya dibedakan lewat config. Repo publik berbahasa Inggris, USER_GUIDE berbahasa Indonesia, MIT. | Lebih sederhana untuk memulai; kedua bot pada dasarnya membutuhkan fitur yang sama |
 | 5.1 | 2026-12-10 | Env dibagi menjadi **wajib** dan **per modul** (§12). Modul yang key-nya belum diisi otomatis nonaktif, tidak menggagalkan bot. Webhook keluar ditandatangani HMAC. API masuk untuk pihak ketiga ditunda ke v2 (D10); kebutuhan integrasi dipenuhi webhook keluar (n8n) dan webhook channel bawaan Discord. | Bot bisa jalan sejak E1 dengan token Discord saja; kontributor tidak butuh semua key |
 | 5.2 | 2026-12-10 | Detail implementasi E1: alias impor `#core` (Node subpath imports, bukan `@core`), migrasi berupa file `.ts` yang mengekspor SQL (tanpa langkah salin `.sql` saat build), `/setup` E1 berbasis subcommand, TypeScript 6.0 (TS 7 belum didukung typescript-eslint). | Ditemukan saat implementasi; tidak mengubah lingkup |
+| 5.3 | 2026-12-10 | Persona bot: `BotConfig.persona` (`ownerTitle`, `respondToMention`, `timeZone`). Eric memanggil owner "Tuan"; perintah bisa dipanggil lewat mention; mention tanpa perintah dibalas sapaan. Nama bot tetap dari `displayName` agar mudah diganti. | Permintaan owner: bot lebih interaktif dan punya persona sendiri |
+| 5.4 | 2026-12-10 | Nama modul untuk user: `label` + `emoji` di `defineModule` (mis. `core` tampil sebagai "🧭 Umum"). Nama internal tidak lagi tampil di `/help`, `/menu`, `/status`, `/setup`. Detail konfigurasi teknis di `/status` hanya terlihat admin. | Permintaan owner: tampilan lebih ramah, tidak membuka detail backend |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.

@@ -1,0 +1,11 @@
+import { runBot } from '#core';
+import { botConfig } from './bot.config.js';
+
+/**
+ * The only place where modules are assembled. Add a feature by importing its
+ * module and adding it to this list; remove it by deleting the line.
+ */
+await runBot({
+  config: botConfig,
+  modules: [],
+});

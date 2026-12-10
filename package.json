@@ -1,0 +1,56 @@
+{
+  "name": "eric-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal Discord bot for a private friends' server, built from self-contained modules.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "imports": {
+    "#core": {
+      "development": "./src/core/index.ts",
+      "default": "./dist/core/index.js"
+    },
+    "#core/testing": {
+      "development": "./src/core/testing/index.ts",
+      "default": "./dist/core/testing/index.js"
+    }
+  },
+  "scripts": {
+    "dev": "tsx watch --conditions=development src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write \"**/*.{ts,js,json,yml,yaml}\"",
+    "shared:check": "tsx scripts/shared-lock.ts check",
+    "shared:bump": "tsx scripts/shared-lock.ts bump",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm shared:check",
+    "new:module": "tsx scripts/new-module.ts",
+    "format:check": "prettier --check \"**/*.{ts,js,json,yml,yaml}\""
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "discord.js": "14.28.1",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "pino-pretty": "13.2.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}
