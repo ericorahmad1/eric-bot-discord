@@ -16,6 +16,8 @@ export const botConfig = defineBotConfig({
   access: { trustDiscordPermissions: false },
   // The owner is addressed as "Tuan". To rename the bot later, change displayName
   // (and the name/avatar in the Developer Portal); id stays so data is kept.
+  // Friends' server: keep message text of deletes/edits, for 180 days (SPEC §4).
+  audit: { retentionDays: 180, storeMessageContent: true },
   persona: {
     ownerTitle: 'Tuan',
     // The bot calls itself "Hamba" ("Ada yang bisa Hamba bantu?").

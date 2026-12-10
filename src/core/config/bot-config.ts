@@ -34,6 +34,13 @@ export interface BotConfig {
   };
   /** How long prefix replies marked "ephemeral" stay before being deleted. */
   ephemeralPrefixReplyMs: number;
+  /** Audit log policy (SPEC §4). */
+  audit: {
+    /** Delete audit entries older than this. */
+    retentionDays: number;
+    /** Store the text of deleted/edited messages. Guild admins can override it with `/audit isi`. */
+    storeMessageContent: boolean;
+  };
   /** How the bot talks to people. The bot's own name is `displayName`. */
   persona: {
     /** Word used for bot owners in replies (e.g. "Tuan"). null = their display name, like everyone else. */
@@ -57,7 +64,8 @@ export interface BotConfig {
 }
 
 export type BotConfigInput = Pick<BotConfig, 'id' | 'displayName'> &
-  Partial<Omit<BotConfig, 'id' | 'displayName' | 'prefix' | 'access' | 'persona'>> & {
+  Partial<Omit<BotConfig, 'id' | 'displayName' | 'prefix' | 'access' | 'persona' | 'audit'>> & {
+    audit?: Partial<BotConfig['audit']>;
     prefix?: Partial<BotConfig['prefix']>;
     access?: Partial<BotConfig['access']>;
     persona?: Partial<BotConfig['persona']>;
@@ -83,6 +91,7 @@ export function defineBotConfig(input: BotConfigInput): BotConfig {
     prefix: { default: '!', allowToggle: true, ...input.prefix },
     access: { trustDiscordPermissions: true, ...input.access },
     ephemeralPrefixReplyMs: input.ephemeralPrefixReplyMs ?? 15_000,
+    audit: { retentionDays: 30, storeMessageContent: false, ...input.audit },
     persona,
   };
 }

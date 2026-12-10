@@ -39,9 +39,10 @@ server:
 https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=PERMISSIONS
 ```
 
-`PERMISSIONS` with the moderation module: `1099512015878` (View Channels,
-Send Messages, Embed Links, Attach Files, Read Message History, Use External
-Emojis, Moderate Members, Kick Members, Ban Members, Manage Messages). Later
+`PERMISSIONS` with the moderation and audit modules: `1099512016006` (View
+Channels, Send Messages, Embed Links, Attach Files, Read Message History, Use
+External Emojis, Moderate Members, Kick Members, Ban Members, Manage Messages,
+View Audit Log). Later
 phases need more; `/status` lists missing permissions, and each phase updates
 this number. Re-opening the invite link on a server the bot is already in just
 updates its permissions.
