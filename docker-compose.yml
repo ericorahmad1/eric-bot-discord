@@ -1,0 +1,30 @@
+# "Production" on this machine: docker compose up -d --build
+# Development runs outside Docker with `pnpm dev` (SPEC §3, §14).
+name: eric-bot
+
+services:
+  bot:
+    build: .
+    image: eric-bot:local
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_PATH: /app/data/eric-bot.db
+      BACKUP_DIR: /app/backups
+    volumes:
+      # Named volume, not a Windows folder: SQLite WAL is unreliable on bind mounts.
+      - bot-data:/app/data
+      # Backups are plain files written once, so a host folder is fine and easy to copy.
+      - ./backups:/app/backups
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  # lavalink: added in phase E3 (music).
+
+volumes:
+  bot-data:
