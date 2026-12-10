@@ -2,7 +2,7 @@ import { GatewayIntentBits, PermissionFlagsBits } from 'discord.js';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { EnvError } from '../../config/env.js';
-import { defineModule } from '../define.js';
+import { defineModule, moduleTitle } from '../define.js';
 import { ModuleRegistry } from '../registry.js';
 
 const noop = () => Promise.resolve();
@@ -79,5 +79,13 @@ describe('ModuleRegistry', () => {
 
   it('validates module names', () => {
     expect(() => defineModule({ name: 'Bad Name', description: 'x' })).toThrow();
+  });
+});
+
+describe('moduleTitle', () => {
+  it('shows the label and emoji instead of the internal name', () => {
+    expect(moduleTitle({ name: 'core', label: 'Umum', emoji: '🧭' })).toBe('🧭 Umum');
+    expect(moduleTitle({ name: 'music', label: 'Musik' })).toBe('Musik');
+    expect(moduleTitle({ name: 'plain' })).toBe('plain');
   });
 });

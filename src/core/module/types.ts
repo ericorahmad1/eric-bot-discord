@@ -68,7 +68,13 @@ export interface Job {
 
 /** A self-contained feature (SPEC §17.2). Create with `defineModule`. */
 export interface ModuleDefinition {
+  /** Internal id: folder name, database keys, logs. Users never see it. */
   name: string;
+  /** Name shown to users in /help, /menu, /status and /setup, e.g. "Musik". Defaults to `name`. */
+  label?: string;
+  /** One emoji shown before the label, e.g. "🎵". */
+  emoji?: string;
+  /** One line for users, in Indonesian. */
   description: string;
   /** Gateway intents this module needs; the bot requests the union of all modules. */
   intents?: readonly GatewayIntentBits[];

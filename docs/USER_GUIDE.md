@@ -32,8 +32,8 @@ Owner bot dipanggil **Tuan**; member lain dipanggil dengan nama tampilannya.
 | Perintah | Fungsi |
 |---|---|
 | `/help` atau `!help` | Daftar perintah yang bisa kamu pakai |
-| `/menu` | Ringkasan fitur, pilih modul untuk melihat perintahnya |
-| `/status` | Status bot dan modul di server ini |
+| `/menu` | Ringkasan fitur, pilih salah satu untuk melihat perintahnya |
+| `/status` | Status bot dan fitur di server ini |
 | `/ping` | Cek bot aktif dan latensinya |
 
 ## Untuk admin (owner dan role admin)
@@ -44,7 +44,7 @@ Owner bot dipanggil **Tuan**; member lain dipanggil dengan nama tampilannya.
 |---|---|
 | `/setup lihat` | Lihat pengaturan saat ini |
 | `/setup role admin:@Role mod:@Role dj:@Role` | Tentukan role admin, moderator, dan DJ (isi yang perlu saja) |
-| `/setup modul nama:<modul> aktif:<ya/tidak>` | Nyalakan atau matikan fitur. Daftar perintah langsung diperbarui. |
+| `/setup modul nama:<fitur> aktif:<ya/tidak>` | Nyalakan atau matikan fitur (pilih dari daftar). Daftar perintah langsung diperbarui. |
 | `/setup prefix karakter:<prefix>` | Ganti prefix (default `!`) |
 
 Pertama kali bot masuk, hanya owner yang bisa memakai `/setup`. Atur role
@@ -54,9 +54,9 @@ admin dulu supaya admin lain juga bisa.
 
 | Ikon | Arti |
 |---|---|
-| ✅ | Modul aktif |
-| ⏸️ | Modul dimatikan lewat `/setup modul` |
-| ⚠️ | Modul belum bisa dipakai karena konfigurasinya belum lengkap (alasannya ditulis) |
+| ✅ | Fitur aktif |
+| ⏸️ | Fitur dimatikan lewat `/setup modul` |
+| ⚠️ | Fitur belum tersedia karena konfigurasinya belum lengkap (admin bisa melihat detailnya) |
 
 ## Kalau bot error
 

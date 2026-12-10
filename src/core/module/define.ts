@@ -52,3 +52,9 @@ export function componentId(module: string, id: string, ...data: (string | numbe
   if (value.length > 100) throw new Error(`Custom id too long: ${value}`);
   return value;
 }
+
+/** How a module is named to users: "🎵 Musik". Never shows the internal name when a label exists. */
+export function moduleTitle(module: Pick<ModuleDefinition, 'name' | 'label' | 'emoji'>): string {
+  const label = module.label ?? module.name;
+  return module.emoji ? `${module.emoji} ${label}` : label;
+}

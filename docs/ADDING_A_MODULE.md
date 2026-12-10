@@ -58,6 +58,7 @@ pnpm dev            # then use the command in your test server
 
 ## Checklist
 
+- [ ] `label` (friendly Indonesian name) and `emoji` set; users never see the internal name
 - [ ] Imports only `#core` and own files
 - [ ] No check of which bot is running; differences go into `BotConfig`
 - [ ] Mentions stay off unless intended

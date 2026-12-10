@@ -26,6 +26,7 @@ import {
   resolvePrefixOptions,
   resolveSlashOptions,
 } from './context.js';
+import { moduleTitle } from '../module/define.js';
 import { addressFor, mentionGreeting, stripBotMention } from '../persona/persona.js';
 import {
   formatUsage,
@@ -106,6 +107,11 @@ export class CommandRouter {
     };
   }
 
+  private title(moduleName: string): string {
+    const module = this.deps.registry.get(moduleName);
+    return module ? moduleTitle(module) : moduleName;
+  }
+
   private caller(member: GuildMember): { isOwner: boolean; addressAs: string } {
     const owners = this.deps.env.OWNER_IDS;
     return {
@@ -133,7 +139,7 @@ export class CommandRouter {
 
     if (!this.deps.isModuleEnabled(p.guild.id, p.entry.module)) {
       bus.emit('command.denied', { ...base, reason: 'module-disabled' });
-      await p.deny(`Modul **${p.entry.module}** sedang nonaktif di server ini.`);
+      await p.deny(`Fitur **${this.title(p.entry.module)}** sedang nonaktif di server ini.`);
       return false;
     }
     if (!this.canUse(p.target.access, p.member, p.guildConfig)) {
@@ -363,7 +369,7 @@ export class CommandRouter {
         .reply({ embeds: [errorEmbed(text)], flags: MessageFlags.Ephemeral })
         .then(() => undefined);
     if (!this.deps.isModuleEnabled(interaction.guildId, moduleName)) {
-      await deny(`Modul **${moduleName}** sedang nonaktif di server ini.`);
+      await deny(`Fitur **${this.title(moduleName)}** sedang nonaktif di server ini.`);
       return;
     }
     const guildConfig = this.guildConfig(interaction.guild);

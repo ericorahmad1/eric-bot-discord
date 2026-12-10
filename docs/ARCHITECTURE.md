@@ -43,8 +43,10 @@ src/modules/reminders/
 
 ```ts
 export default defineModule({
-  name: 'reminders',
-  description: 'Personal reminders',
+  name: 'reminders',                 // internal id: folder, database, logs
+  label: 'Pengingat',                // what users see in /help, /menu, /status, /setup
+  emoji: '⏰',
+  description: 'Pengingat pribadi',
   intents: [],                       // gateway intents (the bot requests the union)
   permissions: [PermissionFlagsBits.SendMessages],
   env: z.object({ /* module env: missing → module off, invalid → startup fails */ }),

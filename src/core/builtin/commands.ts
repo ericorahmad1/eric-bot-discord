@@ -6,7 +6,7 @@ import {
   type GuildMember,
 } from 'discord.js';
 import type { BotCommand, CommandContext } from '../commands/types.js';
-import { componentId, defineCommand, defineComponent } from '../module/define.js';
+import { componentId, defineCommand, defineComponent, moduleTitle } from '../module/define.js';
 import type { ComponentHandler, ModuleDefinition } from '../module/types.js';
 import { errorEmbed, infoEmbed, successEmbed, warningEmbed } from '../ui/embeds.js';
 import type { RuntimeProvider } from './runtime.js';
@@ -50,7 +50,7 @@ export function createHelp(getRuntime: RuntimeProvider): BotCommand {
         const lines = visibleCommands(module, runtime, ctx.member, ctx.guildConfig);
         if (lines.length === 0) continue;
         const value = lines.map((line) => `\`${line.usage}\` — ${line.description}`).join('\n');
-        embed.addFields({ name: module.name, value: value.slice(0, 1024) });
+        embed.addFields({ name: moduleTitle(module), value: value.slice(0, 1024) });
       }
       const prefixOn = !ctx.botConfig.prefix.allowToggle || ctx.guildConfig.prefixEnabled;
       embed.setFooter({
@@ -75,16 +75,17 @@ export function createMenu(getRuntime: RuntimeProvider): {
       const embed = infoEmbed(
         ctx.botConfig,
         ctx.botConfig.displayName,
-        modules.map((module) => `**${module.name}** — ${module.description}`).join('\n'),
+        modules.map((module) => `**${moduleTitle(module)}** — ${module.description}`).join('\n'),
       );
       const select = new StringSelectMenuBuilder()
         .setCustomId(componentId(MODULE, 'menu-module'))
-        .setPlaceholder('Pilih modul…')
+        .setPlaceholder('Pilih fitur…')
         .addOptions(
           modules.slice(0, 25).map((module) => ({
-            label: module.name,
+            label: (module.label ?? module.name).slice(0, 100),
             value: module.name,
             description: module.description.slice(0, 100),
+            ...(module.emoji ? { emoji: module.emoji } : {}),
           })),
         );
       await ctx.reply(
@@ -104,7 +105,7 @@ export function createMenu(getRuntime: RuntimeProvider): {
       const chosen = runtime.registry.get(interaction.values[0] ?? '');
       if (!chosen || runtime.moduleState(interaction.guildId, chosen.name) !== 'enabled') {
         await interaction.reply({
-          embeds: [errorEmbed('Modul tidak tersedia.')],
+          embeds: [errorEmbed('Fitur ini sedang tidak tersedia.')],
           flags: MessageFlags.Ephemeral,
         });
         return;
@@ -132,13 +133,14 @@ export function createStatus(getRuntime: RuntimeProvider): BotCommand {
     async execute(ctx) {
       const runtime = getRuntime();
       const icon = { enabled: '✅', disabled: '⏸️', unavailable: '⚠️' } as const;
+      // Configuration details (env variable names) are for admins only.
+      const isAdmin = runtime.canUse('admin', ctx.member, ctx.guildConfig);
       const lines = runtime.registry.modules.map((module) => {
         const state = runtime.moduleState(ctx.guild.id, module.name);
+        const detail = isAdmin ? runtime.registry.unavailableReason(module.name) : null;
         const reason =
-          state === 'unavailable'
-            ? ` — ${runtime.registry.unavailableReason(module.name) ?? 'tidak tersedia'}`
-            : '';
-        return `${icon[state]} **${module.name}**${reason}`;
+          state === 'unavailable' ? ` — belum tersedia${detail ? ` (${detail})` : ''}` : '';
+        return `${icon[state]} **${moduleTitle(module)}**${reason}`;
       });
       const enabled = runtime.registry.modules.filter(
         (module) => runtime.moduleState(ctx.guild.id, module.name) === 'enabled',
@@ -149,14 +151,18 @@ export function createStatus(getRuntime: RuntimeProvider): BotCommand {
       );
 
       const embed = infoEmbed(ctx.botConfig, `Status ${ctx.botConfig.displayName}`).addFields(
-        { name: 'Versi', value: `v${runtime.version} (${runtime.mode})`, inline: true },
+        {
+          name: 'Versi',
+          value: `v${runtime.version}${runtime.mode === 'development' ? ' (mode uji)' : ''}`,
+          inline: true,
+        },
         {
           name: 'Aktif sejak',
           value: formatDuration(Date.now() - runtime.startedAt),
           inline: true,
         },
         { name: 'Latensi', value: `${ctx.client.ws.ping} ms`, inline: true },
-        { name: 'Modul', value: lines.join('\n').slice(0, 1024) || '-' },
+        { name: 'Fitur', value: lines.join('\n').slice(0, 1024) || '-' },
       );
       if (missing.length > 0) {
         embed.addFields({
@@ -176,7 +182,7 @@ export function createSetup(
 ): BotCommand {
   const choices = toggleable
     .slice(0, 25)
-    .map((module) => ({ name: module.name, value: module.name }));
+    .map((module) => ({ name: moduleTitle(module).slice(0, 100), value: module.name }));
   const prefixSub = {
     name: 'prefix',
     description: 'Atur prefix untuk perintah teks',
@@ -240,7 +246,7 @@ export function createSetup(
             .filter((module) => !module.alwaysEnabled)
             .map(
               (module) =>
-                `${runtime.moduleState(ctx.guild.id, module.name) === 'enabled' ? '✅' : '⏸️'} ${module.name}`,
+                `${runtime.moduleState(ctx.guild.id, module.name) === 'enabled' ? '✅' : '⏸️'} ${moduleTitle(module)}`,
             );
           const embed = infoEmbed(ctx.botConfig, 'Pengaturan server').addFields(
             { name: 'Role admin', value: role(c.adminRoleId), inline: true },
@@ -252,7 +258,7 @@ export function createSetup(
               inline: true,
             },
             { name: 'Zona waktu', value: c.timezone, inline: true },
-            { name: 'Modul', value: modules.join('\n') || '-' },
+            { name: 'Fitur', value: modules.join('\n') || '-' },
           );
           await ctx.reply({ embeds: [embed] }, { ephemeral: true });
         },
@@ -294,9 +300,9 @@ export function createSetup(
       },
       {
         name: 'modul',
-        description: 'Nyalakan atau matikan modul',
+        description: 'Nyalakan atau matikan fitur',
         options: [
-          { name: 'nama', description: 'Nama modul', type: 'string', required: true, choices },
+          { name: 'nama', description: 'Pilih fitur', type: 'string', required: true, choices },
           { name: 'aktif', description: 'Aktif atau tidak', type: 'boolean', required: true },
         ],
         async execute(ctx) {
@@ -306,7 +312,7 @@ export function createSetup(
           const module = toggleable.find((candidate) => candidate.name === name);
           if (!module) {
             await ctx.reply(
-              { embeds: [errorEmbed(`Modul \`${name}\` tidak dikenal.`)] },
+              { embeds: [errorEmbed('Fitur itu tidak dikenal. Pilih dari daftar.')] },
               { ephemeral: true },
             );
             return;
@@ -314,7 +320,9 @@ export function createSetup(
           if (!runtime.registry.isAvailable(name)) {
             const reason = runtime.registry.unavailableReason(name) ?? 'tidak tersedia';
             await ctx.reply(
-              { embeds: [errorEmbed(`Modul \`${name}\` tidak bisa dipakai: ${reason}.`)] },
+              {
+                embeds: [errorEmbed(`**${moduleTitle(module)}** belum bisa dipakai: ${reason}.`)],
+              },
               { ephemeral: true },
             );
             return;
@@ -324,7 +332,7 @@ export function createSetup(
           await ctx.reply({
             embeds: [
               successEmbed(
-                `Modul **${name}** sekarang ${enabled ? 'aktif' : 'nonaktif'}. Daftar perintah sudah diperbarui.`,
+                `**${moduleTitle(module)}** sekarang ${enabled ? 'aktif' : 'nonaktif'}. Daftar perintah sudah diperbarui.`,
               ),
             ],
           });

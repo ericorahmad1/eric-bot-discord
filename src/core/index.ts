@@ -29,6 +29,7 @@ export type { Migration } from './database/migrator.js';
 export { EventBus, type BusEvents } from './module/event-bus.js';
 export {
   componentId,
+  moduleTitle,
   defineCommand,
   defineComponent,
   defineEvent,

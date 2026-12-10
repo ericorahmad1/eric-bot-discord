@@ -17,7 +17,9 @@ export function createCoreModule(
   const menu = createMenu(getRuntime);
   return defineModule({
     name: 'core',
-    description: 'Perintah dasar: bantuan, status, dan pengaturan bot',
+    label: 'Umum',
+    emoji: '🧭',
+    description: 'Bantuan, status bot, dan pengaturan server',
     alwaysEnabled: true,
     permissions: [
       PermissionFlagsBits.ViewChannel,
