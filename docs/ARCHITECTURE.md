@@ -107,7 +107,13 @@ If audit is switched off, moderation still works.
 
 `NODE_ENV=development` (`pnpm dev`) answers only in `DEV_GUILD_ID`;
 production (Docker) answers everywhere except there. The filter sits in the
-dispatcher, so no handler can bypass it. Scheduled jobs must check
+dispatcher, so no handler can bypass it.
+
+Each process is also the other's fallback: if a slash command in the other
+process's guilds is still unanswered after ~2.3 s (that process is down), it
+replies with `persona.maintenanceMessage` instead of Discord's "The
+application did not respond". So commands that may take over ~2 s must call
+`ctx.defer()` first. Scheduled jobs must check
 `ctx.handlesGuild(guildId)` for per-guild work.
 
 ## Database

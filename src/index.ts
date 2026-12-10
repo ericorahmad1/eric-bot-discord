@@ -1,5 +1,6 @@
 import { runBot } from '#core';
 import { botConfig } from './bot.config.js';
+import moderation from './modules/moderation/index.js';
 
 /**
  * The only place where modules are assembled. Add a feature by importing its
@@ -7,5 +8,5 @@ import { botConfig } from './bot.config.js';
  */
 await runBot({
   config: botConfig,
-  modules: [],
+  modules: [moderation],
 });
