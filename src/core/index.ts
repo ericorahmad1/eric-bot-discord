@@ -42,6 +42,7 @@ export {
 export type {
   ComponentContext,
   ComponentHandler,
+  AnyEventHandler,
   EventHandler,
   Job,
   ModuleContext,

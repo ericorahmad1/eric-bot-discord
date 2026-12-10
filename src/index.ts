@@ -1,5 +1,6 @@
 import { runBot } from '#core';
 import { botConfig } from './bot.config.js';
+import audit from './modules/audit/index.js';
 import moderation from './modules/moderation/index.js';
 
 /**
@@ -8,5 +9,5 @@ import moderation from './modules/moderation/index.js';
  */
 await runBot({
   config: botConfig,
-  modules: [moderation],
+  modules: [moderation, audit],
 });

@@ -69,6 +69,29 @@ Bot menolak kalau target adalah kamu sendiri, bot, pemilik server, owner bot,
 atau member dengan role setara/lebih tinggi. Supaya bisa timeout, kick, dan ban,
 **role bot harus di atas role member** (Server Settings → Roles).
 
+## Audit log (admin)
+
+Bot mencatat aktivitas server dan mengirimnya ke channel audit:
+- pesan yang dihapus atau diedit (beserta isinya)
+- member masuk dan keluar
+- keluar-masuk voice
+- perubahan role, nickname, dan channel
+- ban
+- semua tindakan moderasi
+- percobaan memakai perintah tanpa izin
+
+Catatan disimpan **180 hari**.
+
+| Perintah | Fungsi |
+|---|---|
+| `/audit channel channel:#audit-log` | Pilih channel audit (sebaiknya hanya bisa dilihat admin). Kosongkan untuk berhenti mengirim. |
+| `/audit lihat` | Lihat pengaturan audit |
+| `/audit isi aktif:<ya/tidak>` | Simpan atau tidak isi pesan yang dihapus/diedit |
+| `/audit cari user` | Riwayat aktivitas seorang member (bisa dipakai mod) |
+
+Isi pesan hanya bisa dicatat kalau bot sempat melihat pesan itu sejak terakhir
+menyala. Untuk pesan yang lebih lama, tertulis "isi tidak tersedia".
+
 ## Arti ikon di `/status`
 
 | Ikon | Arti |

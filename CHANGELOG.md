@@ -5,6 +5,14 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.3.0)
+- New module **audit** (📋 Audit Log): message deletes/edits (with text when allowed), member join/leave, roles, nicknames, voice, roles/channels, bans, moderation actions and refused commands; posted to the audit channel and stored in `audit_logs`; daily retention job; `/audit lihat|channel|isi|cari`.
+- `BotConfig.audit` (`retentionDays`, `storeMessageContent`); `AnyEventHandler` exported from `#core`.
+
+### Eric Bot
+- Registers the audit module: keeps message text, 180-day retention.
+
+
 ### Shared (v0.2.0)
 - New module **moderation** (🛡️ Moderasi): `/warn`, `/warnings lihat|hapus`, `/timeout`, `/kick`, `/ban`, `/purge`, with role-hierarchy checks and `moderation.*` bus events.
 - Maintenance fallback: dev and prod answer each other's unanswered slash commands with `persona.maintenanceMessage` instead of "The application did not respond".
