@@ -107,6 +107,26 @@ describe('parseArguments', () => {
     expect(parseArguments('b', choice)).toMatchObject({ ok: false });
     expect(parseArguments('a 1', choice)).toMatchObject({ ok: true });
   });
+
+  it('skips slash-only options, so an earlier free-text option takes the rest', () => {
+    const play: CommandOption[] = [
+      { name: 'lagu', description: 'l', type: 'string', required: true },
+      {
+        name: 'sumber',
+        description: 's',
+        type: 'string',
+        slashOnly: true,
+        choices: [{ name: 'YouTube', value: 'youtube' }],
+      },
+    ];
+    const parsed = parseArguments('sc lofi beats', play);
+    expect(parsed).toMatchObject({ ok: true });
+    if (parsed.ok) {
+      expect(parsed.args.get('lagu')).toEqual({ type: 'string', value: 'sc lofi beats' });
+      expect(parsed.args.has('sumber')).toBe(false);
+    }
+    expect(formatUsage('!', 'play', play)).toBe('!play <lagu>');
+  });
 });
 
 describe('formatUsage', () => {

@@ -194,7 +194,50 @@ Catatan:
 - Kalau pesan panel terhapus, bot mengirim ulang pesan itu saat panel diubah
   berikutnya. Kalau role dihapus dari server, tombolnya ikut hilang.
 
-## Musik & voice 24 jam (owner, admin, mod)
+## Musik
+
+Bot bisa memutar lagu dari **YouTube**, **YouTube Music**, dan **SoundCloud**.
+Masuk ke voice channel dulu, lalu:
+
+| Perintah | Fungsi |
+|---|---|
+| `/play judul lagu` | Cari di YouTube (kalau tidak ada, di SoundCloud) lalu putar |
+| `/play sc judul lagu` | Cari hanya di SoundCloud |
+| `/play yt judul lagu` | Cari hanya di YouTube |
+| `/play ytm judul lagu` | Cari hanya di YouTube Music |
+| `/play https://...` | Putar link YouTube / YouTube Music / SoundCloud (termasuk playlist) |
+| `/skip` | Lewati lagu yang sedang diputar |
+| `/stop` | Hentikan musik dan kosongkan antrean |
+| `/pause` · `/resume` | Jeda · lanjutkan |
+| `/queue` | Lihat antrean (`/queue halaman:2` untuk halaman berikutnya) |
+| `/nowplaying` | Lagu yang sedang diputar, lengkap dengan posisinya |
+| `/volume 60` | Ubah volume (1–150%, bawaan 80%). `/volume` saja untuk melihatnya |
+| `/loop` | Ulang: `mati`, `lagu` (lagu ini terus), atau `antrean` (seluruh antrean) |
+| `/shuffle` | Acak urutan antrean |
+| `/remove 3` | Hapus lagu nomor 3 dari antrean |
+
+Dengan prefix juga bisa: `!play sc lofi`, `!p judul`, `!skip`, `!q`, `!np`.
+Di `/play` ada juga pilihan **sumber** dari menu, sebagai ganti awalan.
+
+Setiap lagu yang mulai diputar muncul dengan tombol **⏸️ Jeda**, **⏭️ Lewati**,
+**⏹️ Stop**, dan **🔁 Ulang**.
+
+Aturan:
+- Yang bisa mengatur musik (lewati, stop, jeda, volume, dan seterusnya) adalah
+  **siapa saja yang ada di voice channel yang sama dengan bot**. `/queue` dan
+  `/nowplaying` bisa dipakai semua orang.
+- Antrean maksimal **100 lagu**, dan setiap orang maksimal **20 lagu** di antrean.
+- Lagu lebih dari **3 jam** dan **siaran live** tidak bisa diputar.
+- Link playlist menambahkan maksimal **50 lagu pertama**.
+- Lagu pertama butuh sekitar **10 detik** sebelum terdengar. Lagu berikutnya
+  lebih cepat karena sudah disiapkan selagi lagu sebelumnya diputar.
+- Setelah antrean habis, bot menunggu **2 menit**. Kalau tidak ada lagu baru,
+  bot kembali ke channel 24 jam (lihat di bawah) atau keluar dari voice.
+- Kalau semua orang keluar dari voice channel, musik berhenti setelah **2 menit**.
+- Kalau ada lagu yang tidak bisa diputar (dihapus, privat), bot memberi tahu
+  dan lanjut ke lagu berikutnya.
+
+## Voice 24 jam (owner, admin, mod)
 
 Bot bisa diam di voice channel **24 jam**, juga saat channel kosong. Setelah
 bot restart (misalnya PC menyala ulang atau bot di-update), bot otomatis masuk
@@ -204,14 +247,15 @@ lagi ke channel itu.
 |---|---|
 | `/join` | Bot masuk ke voice channel tempat kamu berada dan tetap di sana |
 | `/join channel:🔊Lounge` | Bot masuk ke channel yang dipilih |
-| `/leave` | Bot keluar dan mode 24 jam mati |
+| `/leave` | Bot keluar dan mode 24 jam mati (musik juga berhenti) |
 
 Catatan:
+- Saat seseorang memutar musik dari channel lain, bot pindah ke channel orang
+  itu. Setelah musik selesai, bot kembali ke channel 24 jamnya.
 - Kalau bot **dipindah** ke channel lain lewat Discord, channel baru itu yang
   menjadi tempat 24 jamnya.
 - Kalau bot **di-disconnect** lewat Discord, itu sama dengan `/leave`.
 - Kalau channel-nya dihapus, mode 24 jam mati.
-- Pemutar musik (`/play` dan lainnya) menyusul di tahap berikutnya.
 
 ## Arti ikon di `/status`
 

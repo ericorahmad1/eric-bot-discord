@@ -33,6 +33,11 @@ export interface CommandOption {
   minValue?: number;
   maxValue?: number;
   maxLength?: number;
+  /**
+   * Slash only: the prefix form skips it. Lets a free-text option come first,
+   * e.g. `!play sc song title` while `/play` also offers a `sumber` menu.
+   */
+  slashOnly?: boolean;
 }
 
 interface CommandBase {

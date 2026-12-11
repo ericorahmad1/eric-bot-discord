@@ -63,6 +63,10 @@ pnpm dev
 `pnpm dev` answers only in `DEV_GUILD_ID` and uses `./data/eric-bot.dev.db`.
 It can run at the same time as the Docker bot without answering twice.
 
+Music in `pnpm dev` needs [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
+ffmpeg on the PC (on PATH, or `YTDLP_PATH` / `FFMPEG_PATH` in `.env`). Without
+them `/play` answers that they are missing; the Docker image already has both.
+
 ## 5. Run "production" with Docker
 
 Prerequisites: Docker Desktop (WSL2 backend), with *Settings → General →
@@ -112,6 +116,10 @@ server. If the release changed the invite permissions (CHANGELOG / the
 `invite URL` log line), open that URL once per server to update the bot's
 permissions, then run `/status` in Discord: no module should show ⚠️.
 
+Music: yt-dlp updates itself at start and every 24 hours (`yt-dlp updated`
+in the logs). A rebuild also downloads the latest yt-dlp. When YouTube stops
+playing, rebuild first: `docker compose build --no-cache bot && docker compose up -d`.
+
 Rollback: `git checkout v0.<n>.0 && docker compose up -d --build`. If the
 release you roll back from added a migration, restore the pre-migration
 backup too (migrations are forward-only).
@@ -135,3 +143,5 @@ the container user's ownership: `mkdir backups && sudo chown 1000:1000 backups`.
 | Slash commands missing | They register per server at start; check the bot was invited with `applications.commands` |
 | A module shows ⚠️ in `/status` | Its env variables are missing (the reason is shown) |
 | Error with a code like `a1b2c3d4` | Search the logs for that code |
+| `/play`: "YouTube sedang meminta login" | YouTube blocks the bot's IP for a while. Rebuild for the newest yt-dlp (§7); SoundCloud (`/play sc …`) keeps working. If it lasts, see SPEC §10 (PO token, cookies of a spare Google account) |
+| Music: `track failed` / `music process stopped with an error` in the logs | The log line has yt-dlp's or ffmpeg's message. One track failing is normal (deleted/private video); all failing usually means yt-dlp is outdated |

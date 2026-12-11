@@ -25,6 +25,8 @@ const toState = (row: StateRow): StayState => ({
   textChannelId: row.text_channel_id,
 });
 
+export const DEFAULT_VOLUME = 80;
+
 /** All SQL of the music module. */
 export class MusicRepository {
   constructor(private readonly db: Db) {}
@@ -65,6 +67,23 @@ export class MusicRepository {
         'UPDATE music_state SET home_channel_id = ?, updated_at = ? WHERE guild_id = ? AND is_247 = 1',
       )
       .run(homeChannelId, now, guildId);
+  }
+
+  /** Playback volume in percent (default 80, SPEC §9). */
+  volume(guildId: string): number {
+    const row = this.db
+      .prepare<[string], { volume: number }>('SELECT volume FROM music_state WHERE guild_id = ?')
+      .get(guildId);
+    return row?.volume ?? DEFAULT_VOLUME;
+  }
+
+  setVolume(guildId: string, volume: number, now: number): void {
+    this.db
+      .prepare(
+        `INSERT INTO music_state (guild_id, volume, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT (guild_id) DO UPDATE SET volume = excluded.volume, updated_at = excluded.updated_at`,
+      )
+      .run(guildId, volume, now);
   }
 
   /** Stops 24/7 and returns whether it was on. */

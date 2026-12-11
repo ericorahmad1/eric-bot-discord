@@ -96,7 +96,7 @@ function world() {
     id: TEST_GUILD_ID,
     voiceAdapterCreator: () => ({}),
     channels: { cache: channels },
-    members: { me: { id: BOT } },
+    members: { me: { id: BOT, voice: { channelId: null as string | null } } },
   };
   const ctx = createTestModuleContext(module);
   (ctx as { client: unknown }).client = {

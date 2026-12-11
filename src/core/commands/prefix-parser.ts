@@ -103,13 +103,15 @@ function convert(option: CommandOption, token: string): RawArgument | string {
   }
 }
 
+const NUMERIC = /^-?\d+(\.\d+)?$/;
+
 /**
  * Maps prefix text onto option definitions in order. The last string option
  * swallows the rest of the text, so `!announce hello world` works without quotes.
+ * Options marked `slashOnly` are left out.
  */
-const NUMERIC = /^-?\d+(\.\d+)?$/;
-
-export function parseArguments(rest: string, options: readonly CommandOption[]): ParseResult {
+export function parseArguments(rest: string, definitions: readonly CommandOption[]): ParseResult {
+  const options = definitions.filter((option) => !option.slashOnly);
   const args = new Map<string, RawArgument>();
   let remaining = rest;
   for (const [index, option] of options.entries()) {
@@ -160,8 +162,8 @@ export function formatUsage(
   name: string,
   options: readonly CommandOption[] = [],
 ): string {
-  const parts = options.map((option) =>
-    option.required ? `<${option.name}>` : `[${option.name}]`,
-  );
+  const parts = options
+    .filter((option) => !option.slashOnly)
+    .map((option) => (option.required ? `<${option.name}>` : `[${option.name}]`));
   return [`${prefix}${name}`, ...parts].join(' ');
 }

@@ -5,6 +5,15 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.8.0)
+- **music** phase E3b, the player: `/play` (YouTube → SoundCloud, prefixes `yt`/`sc`/`ytm`, slash option `sumber`, YouTube/YouTube Music/SoundCloud links and playlists), `/skip`, `/stop`, `/pause`, `/resume`, `/queue`, `/nowplaying`, `/volume`, `/loop`, `/shuffle`, `/remove`, player buttons ⏯️⏭️⏹️🔁. yt-dlp finds the audio (YouTube is downloaded by yt-dlp and piped into ffmpeg; SoundCloud HLS is read by ffmpeg), ffmpeg encodes Ogg/Opus. The next track is prepared while one plays; a cut-off track resumes once. The bot plays in the caller's channel and returns to its 24/7 channel (or leaves) 2 minutes after the queue ends; stops after 2 minutes with nobody listening. Daily `yt-dlp -U` job. Optional env `YTDLP_PATH`, `FFMPEG_PATH`. No new table (volume uses `music_state.volume`); invite permissions unchanged.
+- Core: `BotConfig.music` (`maxQueue`, `maxPerUser`, `maxTrackMinutes`, `playlistLimit`; defaults 100/20/180/50).
+- Core: `CommandOption.slashOnly`: the prefix form skips the option, so an earlier free-text option takes the rest of the message.
+
+### Eric Bot
+- Music limits in `bot.config.ts`: 100 tracks, 20 per member, 3 hours per track, 50 per playlist (owner, 2026-12-11).
+- Docker image: static ffmpeg 8.0 and standalone yt-dlp (image ~690 MB, was ~420 MB).
+
 ### Shared (v0.7.0)
 - New module **music** (🎵 Musik), phase E3a: `/join [channel]` keeps the bot in a voice channel 24/7 without music (rejoins after restarts and dropped connections), `/leave`; `@discordjs/voice` 0.19 with DAVE voice encryption; table `music_state`. Invite permissions: `1494954273942` (adds Speak, Use Voice Activity).
 - Music plan (SPEC rev 5.13): no Lavalink; yt-dlp + ffmpeg inside the bot from E3b.
