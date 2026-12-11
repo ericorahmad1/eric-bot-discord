@@ -95,7 +95,7 @@ Batasan yang perlu diketahui: Discord mengizinkan beberapa sesi gateway dengan t
 | `management` | `/role add/remove`, `/channel lock/unlock`, `/slowmode`, `/announce` | ✔ | ✔ |
 | `audit` | Pesan dihapus/diedit, join/leave, voice, role/channel, ban | ✔ (isi pesan disimpan) | ✔ (metadata saja) |
 | `welcome` | Pesan sambutan & perpisahan, DM member baru, auto-role (1 role) | ✔ | ✔ |
-| `reactionroles` | Button roles (self-assign) | ✔ | ✔ |
+| `reactionroles` | Panel tombol role (self-assign): `/rolepanel`, mode bebas / pilih satu | ✔ | ✔ |
 | `streams` | Notifikasi live & upload, role "Sedang Live", jadwal stream | — | ✔ |
 | `music` | `/join` (24/7), `/play`, `/skip`, `/queue`, `/leave`, `/pause`, `/resume`, `/nowplaying`, tombol player | ✔ | ✔ |
 | `ai` | `/ask`, `/summary`, `/forget` | ✔ | ✔ |
@@ -287,7 +287,8 @@ CREATE TABLE stream_schedules (
 );
 
 -- Komunitas
-CREATE TABLE reaction_roles (guild_id TEXT NOT NULL, message_id TEXT NOT NULL, custom_id TEXT NOT NULL, role_id TEXT NOT NULL, PRIMARY KEY (message_id, custom_id));
+CREATE TABLE reactionroles_panels (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, number INTEGER NOT NULL, channel_id TEXT NOT NULL, message_id TEXT, title TEXT NOT NULL, description TEXT, mode TEXT NOT NULL DEFAULT 'multi' CHECK (mode IN ('multi','single')), created_by TEXT NOT NULL, created_at INTEGER NOT NULL, UNIQUE (guild_id, number));
+CREATE TABLE reactionroles_buttons (panel_id INTEGER NOT NULL REFERENCES reactionroles_panels(id) ON DELETE CASCADE, role_id TEXT NOT NULL, label TEXT NOT NULL, emoji TEXT, position INTEGER NOT NULL, PRIMARY KEY (panel_id, role_id));
 CREATE TABLE tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, thread_id TEXT NOT NULL UNIQUE, opener_id TEXT NOT NULL, category TEXT, status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')), created_at INTEGER NOT NULL, closed_at INTEGER);
 CREATE TABLE temp_voice_channels (channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, owner_id TEXT NOT NULL, created_at INTEGER NOT NULL);
 
@@ -306,7 +307,8 @@ Migrasi bersifat forward-only dan dijalankan otomatis saat start, satu transaksi
 
 - Lavalink v4 (versi terbaru yang mendukung DAVE/E2EE voice; verifikasi sebelum fase musik) + plugin `youtube-source`; klien `lavalink-client`.
 - Setiap repo bot membawa container Lavalink di docker-compose-nya, dipakai bersama oleh proses produksi dan dev bot itu. Saat kedua bot berjalan di mesin yang sama, Kazawa boleh memakai Lavalink milik Eric (cukup atur `LAVALINK_HOST/PORT`) agar hemat RAM; diputuskan di Fase K1.
-- `/join` → `is_247=1`. Bot tetap di channel meski kosong.
+- `/join` → `is_247=1`. Bot tetap di channel meski kosong. **Bisa dipakai tanpa musik** (tanpa Lavalink), dibuat pertama di E3 (rev 5.12).
+- Saat musik diputar, bot otomatis masuk ke voice channel (rev 5.12; detail dikonfirmasi di awal E3).
 - State player disinkronkan ke DB saat ada perubahan dan setiap 15 detik selama pemutaran. Saat start/reconnect: join ulang, lanjutkan `current_track` dari `position_ms`, lalu lanjutkan antrean. Jika channel sudah dihapus: `is_247=0` dan dicatat ke audit.
 - Fallback: jika YouTube gagal → `scsearch:` (SoundCloud) → embed error informatif.
 - ⚠️ Memutar dari YouTube melanggar ToS YouTube. Risikonya rendah untuk server privat/komunitas kecil.
@@ -649,5 +651,7 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5.8 | 2026-12-11 | E2 manajemen: `/role add/remove` level `admin`, role berizin pengelola hanya bisa diberikan pemilik server/owner bot; `/channel lock/unlock` dan `/slowmode` level `mod`; lock menyimpan izin sebelumnya (`management_channel_locks`) dan unlock mengembalikannya persis, channel yang tidak dikunci lewat bot tidak dibuka; `/announce` slash-only (embed, `\n` = baris baru, ping opsional). Mention Everyone tidak diminta secara default. | Detail implementasi; tidak mengubah lingkup |
 | 5.9 | 2026-12-11 | Modul manajemen meminta izin **Mention Everyone**, sehingga `/announce` bisa ping `@everyone` dan role yang tidak bisa di-mention (menggantikan catatan 5.8). Angka izin undangan Eric: `1494918622358`. | Dikonfirmasi owner |
 | 5.10 | 2026-12-11 | E2 welcome: diatur lewat `/welcome lihat/channel/pesan/perpisahan/dm/autorole/tes` (seperti `/audit`, bukan wizard `/setup`). Sambutan berupa embed + foto profil, hanya member baru yang di-ping; pesan perpisahan aktif bawaan, **tidak dikirim untuk member yang di-ban** (kick tetap dikirim); DM member baru mati bawaan; variabel `{user}` `{nama}` `{server}` `{jumlah}`; auto-role **1 role** (lebih dari satu menyusul), tidak untuk akun bot, tidak boleh role berizin pengelola, menunggu Membership Screening. Pengaturan di `guild_modules.settings_json`, channel di `guild_configs.welcome_channel_id`; tanpa tabel baru. | Dikonfirmasi owner (termasuk `/welcome` mengikuti pola `/audit` dan lewati perpisahan saat ban) |
+| 5.11 | 2026-12-11 | E2 reactionroles: panel embed + maks. 25 tombol, beberapa panel per server (nomor per server); klik = ambil, klik lagi = lepas, balasan hanya terlihat member; mode **bebas** / **pilih satu** (memilih role melepas role lain di panel yang sama); perintah admin `/rolepanel buat/tambah/hapus-role/hapus/lihat` (nama sementara, bisa diganti owner); pengaman sama dengan auto-role welcome. Tabel `reactionroles_panels` + `reactionroles_buttons` menggantikan `reaction_roles` di §9. | Dikonfirmasi owner |
+| 5.12 | 2026-12-11 | **Voice 24/7 tanpa musik:** `/join` bisa membuat bot diam di voice channel tanpa Lavalink, dan dikerjakan pertama di E3 sebelum bagian musik. Saat musik dijalankan, bot otomatis masuk ke voice channel. | Permintaan owner |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.

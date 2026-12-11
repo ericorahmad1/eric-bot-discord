@@ -5,6 +5,12 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.6.0)
+- New module **reactionroles** (🏷️ Panel Role): button panels for self-assigned roles; modes `multi` ("bebas") and `single` ("pilih satu"); `/rolepanel buat|tambah|hapus-role|hapus|lihat`; panels are redrawn or reposted on change, cleaned up when a role or channel is deleted; tables `reactionroles_panels`, `reactionroles_buttons`. Invite permissions unchanged.
+
+### Eric Bot
+- Registers the reactionroles module.
+
 ### Shared (v0.5.0)
 - New module **welcome** (👋 Welcome): welcome and goodbye embeds in a chosen channel, optional welcome DM, one auto-role (waits for membership screening, never staff roles or bots); no goodbye for banned members; `/welcome lihat|channel|pesan|perpisahan|dm|autorole|tes`; placeholders `{user}` `{nama}` `{server}` `{jumlah}`. No new table; invite permissions unchanged.
 

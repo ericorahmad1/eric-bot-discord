@@ -159,6 +159,41 @@ Catatan:
   sendiri atau di-kick tetap mendapatkannya (dikirim sekitar 3 detik setelah
   member keluar).
 
+## Panel role (admin)
+
+Panel berisi tombol yang bisa diklik member untuk **mengambil role sendiri**.
+Klik sekali untuk mengambil, klik lagi untuk melepas. Balasan bot hanya
+terlihat oleh member yang mengklik.
+
+Ada dua mode panel:
+- **Bebas**: member boleh mengambil banyak role dari panel itu.
+- **Pilih satu**: cocok untuk role warna. Memilih role baru otomatis melepas
+  role lain dari panel yang sama.
+
+| Perintah | Fungsi |
+|---|---|
+| `/rolepanel buat channel judul keterangan mode` | Buat panel baru di sebuah channel. Tulis `\n` di keterangan untuk baris baru. |
+| `/rolepanel tambah panel role label emoji` | Tambah tombol role. `label` bawaan = nama role. `emoji` boleh emoji biasa (🎮) atau emoji server. |
+| `/rolepanel hapus-role panel role` | Hapus tombol role dari panel |
+| `/rolepanel hapus panel` | Hapus panel beserta pesannya |
+| `/rolepanel lihat` | Daftar panel (nomor, link, mode, role) |
+
+`panel` adalah nomor panel di server ini (#1, #2, …), terlihat di `/rolepanel lihat`.
+
+Contoh:
+1. `/rolepanel buat channel:#ambil-role judul:Game keterangan:Pilih game yang kamu mainkan`
+2. `/rolepanel tambah panel:1 role:@Valorant emoji:🔫`
+3. `/rolepanel tambah panel:1 role:@Minecraft emoji:⛏️`
+
+Catatan:
+- Satu panel maksimal 25 tombol.
+- Role harus **di bawah role bot**, dan tidak boleh role yang punya izin
+  pengelola (admin/moderasi).
+- Menghapus tombol atau panel tidak mencabut role dari member yang sudah
+  memilikinya.
+- Kalau pesan panel terhapus, bot mengirim ulang pesan itu saat panel diubah
+  berikutnya. Kalau role dihapus dari server, tombolnya ikut hilang.
+
 ## Arti ikon di `/status`
 
 | Ikon | Arti |
