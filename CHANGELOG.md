@@ -5,6 +5,15 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.10.0)
+- New module **ai** (🤖 AI), phase E4: `/ask` (`!tanya`), `/summary` (`!ringkas`), `/forget` (mod, `!lupakan`) with Google Gemini (`@google/genai` 3.9, default model `gemini-3.8-flash`). Memory modes `off`/`stateless`/`short`/`persistent` (50 turns + rolling summary, 90 days); daily quotas per member and guild; cooldown per mode; answers split into at most 4 messages, never pinging; `/summary` sends the channel as delimited data. Hourly `ai-cleanup` job. Tables `ai_memories`, `ai_summaries`, `ai_usage`. Env `GEMINI_API_KEY` (module off without it), optional `GEMINI_MODEL`. Invite permissions unchanged.
+- Core: `BotConfig.ai` (`allowedModes`, `defaultMode`, `cooldownMs`, `dailyUserLimit`, `dailyGuildLimit`, `summaryAccess`, `summaryMaxMessages`, `personality`); defaults follow Kazawa's rules in SPEC §4 and never allow `persistent`.
+- Core: module hook `conversation(ctx, input)`: `@Bot <text>` that is not a command, and replies to the bot's messages, are offered to modules before the greeting.
+- Core: `CommandContext.canUse(level)` for access rules that depend on `BotConfig`; `createTestContext({ access })`.
+
+### Eric Bot
+- AI in `bot.config.ts`: persistent memory only, 5 s cooldown, 100 questions per member per day, no guild limit, `/summary` for everyone up to 100 messages (SPEC §4). Gemini free tier (owner, 2026-12-11).
+
 ### Shared (v0.9.0)
 - **music** phase E3c: the music continues after a restart. The playing track, queue, loop mode and channels are saved on every change, the position every 15 s and on shutdown; on start the bot rejoins the music channel and continues from the saved position, unless the channel is gone or empty. New table `music_queue` (migration 0002). DJ role / vote-skip moves to Kazawa's K1 (SPEC rev 5.15).
 

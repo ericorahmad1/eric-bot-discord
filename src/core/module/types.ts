@@ -2,6 +2,8 @@ import type {
   Client,
   ClientEvents,
   GatewayIntentBits,
+  GuildMember,
+  Message,
   MessageComponentInteraction,
   Partials,
 } from 'discord.js';
@@ -58,6 +60,23 @@ export interface ComponentHandler {
   handle(ctx: ComponentContext): Promise<void>;
 }
 
+/**
+ * A message that talks to the bot without being a command: "@Bot <text>"
+ * where <text> is not a command name, or a reply to one of the bot's messages.
+ */
+export interface ConversationInput {
+  readonly message: Message<true>;
+  readonly member: GuildMember;
+  /** The text without the leading bot mention. */
+  readonly text: string;
+  /** The bot's message this one replies to, if any. */
+  readonly repliedTo: Message<true> | null;
+  readonly guildConfig: GuildConfig;
+  readonly isOwner: boolean;
+  /** How to address the author (persona). */
+  readonly addressAs: string;
+}
+
 export interface Job {
   name: string;
   intervalMs: number;
@@ -98,6 +117,12 @@ export interface ModuleDefinition {
   events?: readonly AnyEventHandler[];
   components?: readonly ComponentHandler[];
   jobs?: readonly Job[];
+  /**
+   * Answers messages that talk to the bot (see `ConversationInput`). Return
+   * true when handled; otherwise the next module is asked and, for a mention,
+   * the bot falls back to its greeting. Asked only while the module is on.
+   */
+  conversation?(ctx: ModuleContext, input: ConversationInput): Promise<boolean>;
   /** Called once after the database is ready; subscribe to bus events here. */
   init?(ctx: ModuleContext): void | Promise<void>;
   /** Called on shutdown, before the client disconnects. */

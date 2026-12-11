@@ -20,6 +20,16 @@ export const botConfig = defineBotConfig({
   audit: { retentionDays: 180, storeMessageContent: true },
   // Music limits confirmed by the owner (SPEC §4); skipping is open to everyone for now.
   music: { maxQueue: 100, maxPerUser: 20, maxTrackMinutes: 180, playlistLimit: 50 },
+  // AI memory per channel, kept 90 days (SPEC §4). Only Eric Bot may use persistent.
+  ai: {
+    allowedModes: ['persistent'],
+    defaultMode: 'persistent',
+    cooldownMs: { persistent: 5_000 },
+    dailyUserLimit: 100,
+    dailyGuildLimit: null,
+    summaryAccess: 'everyone',
+    summaryMaxMessages: 100,
+  },
   persona: {
     ownerTitle: 'Tuan',
     // The bot calls itself "Hamba" ("Ada yang bisa Hamba bantu?").

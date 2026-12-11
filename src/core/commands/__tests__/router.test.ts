@@ -320,3 +320,100 @@ describe('CommandRouter: persona and mentions', () => {
     expect(m.reply).not.toHaveBeenCalled();
   });
 });
+
+describe('CommandRouter: conversations', () => {
+  function chatSetup(answer: boolean | Error = true) {
+    const inputs: { text: string; repliedTo: unknown; addressAs: string }[] = [];
+    const chat = defineModule({
+      name: 'chat',
+      description: 'Chat',
+      commands: [
+        {
+          name: 'echo',
+          description: 'Echo',
+          execute: (ctx) => ctx.reply('echo'),
+        },
+      ],
+      conversation(_ctx, input) {
+        inputs.push({ text: input.text, repliedTo: input.repliedTo, addressAs: input.addressAs });
+        return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+      },
+    });
+    const db = createTestDb();
+    const enabled = new Map<string, boolean>();
+    const router = new CommandRouter({
+      registry: new ModuleRegistry([chat], {}),
+      guilds: new GuildRepository(db),
+      botConfig: defineBotConfig({ id: 't', displayName: 'T', persona: { ownerTitle: 'Tuan' } }),
+      env: createTestEnv(),
+      logger: createSilentLogger(),
+      bus: new EventBus(createSilentLogger()),
+      moduleContext: () => createTestModuleContext(chat, { db }),
+      isModuleEnabled: (_guildId, name) => enabled.get(name) ?? true,
+    });
+    return { router, inputs, enabled };
+  }
+
+  /** A message replying to `target` (found in the channel cache). */
+  function replyTo(content: string, target: { id: string; authorId: string }) {
+    const m = prefix(content);
+    const cached = { id: target.id, author: { id: target.authorId }, inGuild: () => true };
+    Object.assign(m.message, {
+      channelId: 'c1',
+      reference: { messageId: target.id, channelId: 'c1' },
+      mentions: { repliedUser: null },
+      channel: { messages: { cache: new Map([[target.id, cached]]) } },
+    });
+    return m;
+  }
+
+  it('hands "@Bot <question>" to the module instead of greeting', async () => {
+    const s = chatSetup();
+    const m = prefix(`<@${BOT_ID}> siapa kamu?`, TEST_OWNER_ID);
+    await s.router.handleMessage(m.message);
+    expect(s.inputs).toEqual([{ text: 'siapa kamu?', repliedTo: null, addressAs: 'Tuan' }]);
+    expect(m.reply).not.toHaveBeenCalled();
+  });
+
+  it('still runs commands and greets bare mentions', async () => {
+    const s = chatSetup();
+    const command = prefix(`<@${BOT_ID}> echo`);
+    await s.router.handleMessage(command.message);
+    expect(textOf(command.reply)).toContain('echo');
+    const bare = prefix(`<@${BOT_ID}>`);
+    await s.router.handleMessage(bare.message);
+    expect(s.inputs).toHaveLength(0);
+    expect(bare.reply).toHaveBeenCalledOnce();
+  });
+
+  it('greets when the module declines or is switched off', async () => {
+    const declined = chatSetup(false);
+    const m = prefix(`<@${BOT_ID}> halo`);
+    await declined.router.handleMessage(m.message);
+    expect(declined.inputs).toHaveLength(1);
+    expect(m.reply).toHaveBeenCalledOnce();
+
+    const off = chatSetup();
+    off.enabled.set('chat', false);
+    await off.router.handleMessage(prefix(`<@${BOT_ID}> halo`).message);
+    expect(off.inputs).toHaveLength(0);
+  });
+
+  it('treats a reply to the bot as a conversation, and ignores replies to others', async () => {
+    const s = chatSetup();
+    await s.router.handleMessage(replyTo('terus gimana?', { id: 'm1', authorId: BOT_ID }).message);
+    expect(s.inputs).toHaveLength(1);
+    expect(s.inputs[0]?.text).toBe('terus gimana?');
+    expect(s.inputs[0]?.repliedTo).toMatchObject({ id: 'm1' });
+
+    await s.router.handleMessage(replyTo('setuju', { id: 'm2', authorId: USER_ID }).message);
+    expect(s.inputs).toHaveLength(1);
+  });
+
+  it('swallows a failing handler without greeting', async () => {
+    const s = chatSetup(new Error('boom'));
+    const m = prefix(`<@${BOT_ID}> halo`);
+    await s.router.handleMessage(m.message);
+    expect(m.reply).not.toHaveBeenCalled();
+  });
+});

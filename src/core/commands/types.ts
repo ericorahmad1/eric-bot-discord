@@ -113,6 +113,8 @@ export interface CommandContext {
   readonly isOwner: boolean;
   /** How to address the caller in replies: `persona.ownerTitle` for owners, else their display name. */
   readonly addressAs: string;
+  /** Whether the caller has at least this access level (for rules that depend on `BotConfig`). */
+  canUse(level: AccessLevel): boolean;
   /** Slash: deferReply. Prefix: typing indicator. Call it first when work may take over ~2 seconds. */
   defer(options?: ReplyOptions): Promise<void>;
   reply(payload: ReplyPayload, options?: ReplyOptions): Promise<void>;

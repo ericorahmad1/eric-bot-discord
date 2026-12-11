@@ -67,6 +67,28 @@ Music in `pnpm dev` needs [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
 ffmpeg on the PC (on PATH, or `YTDLP_PATH` / `FFMPEG_PATH` in `.env`). Without
 them `/play` answers that they are missing; the Docker image already has both.
 
+### AI (Gemini API key)
+
+The `ai` module stays off until `GEMINI_API_KEY` is in `.env` (`/status`
+shows why). To get a key:
+
+1. Open <https://aistudio.google.com> and sign in with a Google account.
+2. *Get API key* → *Create API key*, in a new or existing project.
+3. Put it in `.env` (never in code or chat):
+
+   ```
+   GEMINI_API_KEY=...
+   # optional, this is the default:
+   GEMINI_MODEL=gemini-3.8-flash
+   ```
+
+4. Restart the bot (`pnpm dev`, or `docker compose up -d` for Docker).
+
+Without billing the key is on the **free tier**: Google may use the content to
+improve its products, and the rate limits are low. Enabling billing on the
+project (Google Cloud Billing) switches it to the paid tier; set a budget alert
+there if you do. Both bots can share one key, but they then share its limits.
+
 ## 5. Run "production" with Docker
 
 Prerequisites: Docker Desktop (WSL2 backend), with *Settings → General →
@@ -147,4 +169,6 @@ the container user's ownership: `mkdir backups && sudo chown 1000:1000 backups`.
 | A module shows ⚠️ in `/status` | Its env variables are missing (the reason is shown) |
 | Error with a code like `a1b2c3d4` | Search the logs for that code |
 | `/play`: "YouTube sedang meminta login" | YouTube blocks the bot's IP for a while. Rebuild for the newest yt-dlp (§7); SoundCloud (`/play sc …`) keeps working. If it lasts, see SPEC §10 (PO token, cookies of a spare Google account) |
+| AI: "API key atau model Gemini salah" | `GEMINI_API_KEY` is wrong or revoked, or `GEMINI_MODEL` names a model that no longer exists. Check the log line `AI answer failed`, fix `.env`, restart |
+| AI: "kebanyakan pertanyaan (batas Gemini tercapai)" | The key's rate limit or daily quota (free tier) is used up. It recovers by itself; members' own quotas are not reduced |
 | Music: `track failed` / `music process stopped with an error` in the logs | The log line has yt-dlp's or ffmpeg's message. One track failing is normal (deleted/private video); all failing usually means yt-dlp is outdated |

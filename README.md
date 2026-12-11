@@ -14,7 +14,7 @@ and with a text prefix (`!help`), from a single definition.
 | `core` | `/help`, `/menu`, `/status`, `/ping`, `/setup`; replies to mentions with a greeting | ✅ E1 |
 | `moderation`, `management`, `audit`, `welcome`, `reactionroles` | Server management | ✅ E2 |
 | `music` | Music from YouTube, YouTube Music, SoundCloud (`/play`, queue, player buttons) with yt-dlp + ffmpeg, continues after restarts; 24/7 voice presence (`/join`, `/leave`) | ✅ E3 |
-| `ai` | `/ask`, `/summary` with per-channel memory (Gemini) | E4 |
+| `ai` | `/ask`, `@bot` questions and replies, `/summary`, `/forget`, with per-channel memory (Gemini) | ✅ E4 |
 | `tickets`, `tempvoice`, `codehelper`, `voicetracker`, `reminders`, `webhooks` | Community & personal tools | E5 |
 
 A sister bot for a public community, Kazawa Bot, will share the same

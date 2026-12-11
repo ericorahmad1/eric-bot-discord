@@ -239,6 +239,7 @@ export class CommandRouter {
       options: resolveSlashOptions(interaction, target.options),
       commandName: fullName,
       ...this.caller(interaction.member),
+      canUse: (level) => this.canUse(level, interaction.member, guildConfig),
     });
     await this.execute(prepared, ctx);
   }
@@ -258,6 +259,11 @@ export class CommandRouter {
     else if (prefixOn) invocation = parseInvocation(message.content, guildConfig.prefix);
     const entry = invocation ? this.deps.registry.findCommand(invocation.name) : undefined;
     if (!invocation || !entry) {
+      const repliedTo = botId ? await this.repliedToBot(message, botId) : null;
+      const text = (afterMention ?? (repliedTo ? message.content : '')).trim();
+      if ((afterMention !== null || repliedTo) && text.length > 0) {
+        if (await this.converse(message, text, repliedTo, guildConfig)) return;
+      }
       if (afterMention !== null) await this.greet(message, guildConfig, prefixOn);
       return;
     }
@@ -333,8 +339,56 @@ export class CommandRouter {
       options,
       commandName: fullName,
       ...this.caller(member),
+      canUse: (level) => this.canUse(level, member, guildConfig),
     });
     await this.execute(prepared, ctx);
+  }
+
+  /**
+   * The bot's message this one replies to. Uses the cache first and fetches
+   * only when the reply pings the bot, so ordinary replies cost no API call.
+   */
+  private async repliedToBot(message: Message<true>, botId: string): Promise<Message<true> | null> {
+    const id = message.reference?.messageId;
+    if (!id || message.reference?.channelId !== message.channelId) return null;
+    const cached = message.channel.messages.cache.get(id);
+    if (cached) return cached.author.id === botId ? cached : null;
+    if (message.mentions.repliedUser?.id !== botId) return null;
+    const fetched = await message.fetchReference().catch(() => null);
+    return fetched?.author.id === botId && fetched.inGuild() ? fetched : null;
+  }
+
+  /** Offers the message to modules with a `conversation` handler, in module order. */
+  private async converse(
+    message: Message<true>,
+    text: string,
+    repliedTo: Message<true> | null,
+    guildConfig: GuildConfig,
+  ): Promise<boolean> {
+    const handlers = this.deps.registry
+      .available()
+      .filter(
+        (module) => module.conversation && this.deps.isModuleEnabled(message.guildId, module.name),
+      );
+    if (handlers.length === 0) return false;
+    const member = message.member ?? (await message.guild.members.fetch(message.author.id));
+    for (const module of handlers) {
+      try {
+        const handled = await module.conversation!(this.deps.moduleContext(module.name), {
+          message,
+          member,
+          text,
+          repliedTo,
+          guildConfig,
+          ...this.caller(member),
+        });
+        if (handled) return true;
+      } catch (error) {
+        this.deps.logger.error({ err: error, module: module.name }, 'conversation handler failed');
+        return true;
+      }
+    }
+    return false;
   }
 
   private async greet(
