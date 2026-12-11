@@ -42,6 +42,60 @@ describe('bus subscriptions', () => {
     expect(recent.consume('left:u')).toBe(true);
   });
 
+  it('logs /role with its moderator and skips the gateway copy', async () => {
+    const { ctx, repository } = setup();
+    ctx.bus.emit('management.roleChanged', {
+      guildId: G,
+      action: 'add',
+      targetId: 'u',
+      roleId: 'r',
+      moderatorId: 'm',
+      reason: null,
+    });
+    await flush();
+    const [entry] = repository.forUser(G, 'u', 5);
+    expect(entry).toMatchObject({
+      type: 'management.roleAdded',
+      actorId: 'm',
+      data: { roleId: 'r' },
+    });
+    expect(recorderFor(ctx).recent.consume('role:u:r')).toBe(true);
+  });
+
+  it('logs channel locks, slowmode and announcements', async () => {
+    const { ctx, repository } = setup();
+    ctx.bus.emit('management.channelLock', {
+      guildId: G,
+      channelId: 'c',
+      locked: true,
+      moderatorId: 'm',
+      reason: 'ribut',
+    });
+    ctx.bus.emit('management.slowmode', {
+      guildId: G,
+      channelId: 'c',
+      seconds: 30,
+      moderatorId: 'm',
+    });
+    ctx.bus.emit('management.announced', {
+      guildId: G,
+      channelId: 'c',
+      messageId: 'x',
+      url: 'https://discord.com/channels/1/2/3',
+      moderatorId: 'm',
+      pingRoleId: null,
+    });
+    await flush();
+    const types = repository.forUser(G, 'm', 10).map((entry) => entry.type);
+    expect(types).toEqual(
+      expect.arrayContaining([
+        'management.channelLocked',
+        'management.slowmode',
+        'management.announced',
+      ]),
+    );
+  });
+
   it('logs refused commands (QA #5) but not cooldowns', async () => {
     const { ctx, repository } = setup();
     ctx.bus.emit('command.denied', {

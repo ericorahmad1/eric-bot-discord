@@ -39,10 +39,13 @@ server:
 https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=PERMISSIONS
 ```
 
-`PERMISSIONS` with the moderation and audit modules: `1099512016006` (View
-Channels, Send Messages, Embed Links, Attach Files, Read Message History, Use
-External Emojis, Moderate Members, Kick Members, Ban Members, Manage Messages,
-View Audit Log). Later
+`PERMISSIONS` with the moderation, management and audit modules:
+`1494918491286` (View Channels, Send Messages, Embed Links, Attach Files, Read
+Message History, Use External Emojis, Moderate Members, Kick Members, Ban
+Members, Manage Messages, View Audit Log, Manage Roles, Manage Channels, Manage
+Threads, Send Messages in Threads, Create Public Threads, Create Private
+Threads, Connect). Mention Everyone is optional (only for `/announce` pings of
+`@everyone` or non-mentionable roles). Later
 phases need more; `/status` lists missing permissions, and each phase updates
 this number. Re-opening the invite link on a server the bot is already in just
 updates its permissions.

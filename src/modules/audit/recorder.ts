@@ -25,6 +25,9 @@ export class RecentActions {
   }
 }
 
+/** RecentActions key for one role given to / taken from one member. */
+export const roleKey = (memberId: string, roleId: string): string => `role:${memberId}:${roleId}`;
+
 export function stripContent(entry: AuditEntry): AuditEntry {
   if (!entry.data) return entry;
   const data: AuditData = { ...entry.data };

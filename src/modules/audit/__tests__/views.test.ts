@@ -29,6 +29,12 @@ const ALL: AuditType[] = [
   'moderation.ban',
   'moderation.warningRevoked',
   'moderation.purged',
+  'management.roleAdded',
+  'management.roleRemoved',
+  'management.channelLocked',
+  'management.channelUnlocked',
+  'management.slowmode',
+  'management.announced',
   'command.denied',
 ];
 

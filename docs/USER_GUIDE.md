@@ -69,6 +69,30 @@ Bot menolak kalau target adalah kamu sendiri, bot, pemilik server, owner bot,
 atau member dengan role setara/lebih tinggi. Supaya bisa timeout, kick, dan ban,
 **role bot harus di atas role member** (Server Settings → Roles).
 
+## Manajemen server
+
+| Perintah | Siapa | Fungsi |
+|---|---|---|
+| `/role add user role alasan` | admin | Beri role ke member |
+| `/role remove user role alasan` | admin | Cabut role dari member |
+| `/channel lock channel alasan` | admin, mod | Kunci channel: member tidak bisa menulis (voice: tidak bisa masuk). Kosongkan `channel` untuk channel tempat kamu mengetik. |
+| `/channel unlock channel` | admin, mod | Buka lagi channel yang dikunci; izinnya kembali persis seperti sebelumnya |
+| `/slowmode durasi channel` | admin, mod | Jeda kirim pesan per member: `10` (detik), `30s`, `5m`, `1j`, maks. 6 jam. Tulis `off` untuk mematikan. |
+| `/announce channel pesan judul ping` | admin | Kirim pengumuman berbentuk kotak (embed). Tulis `\n` untuk baris baru. Hanya lewat `/`. |
+
+Contoh prefix: `!role add @Budi @Gamer`, `!channel lock #umum ada keributan`,
+`!slowmode 10s #umum`.
+
+Batasan:
+- Role yang punya izin pengelola (admin, moderasi, kelola server/role/channel)
+  hanya bisa diberikan pemilik server atau owner bot.
+- Role yang diberikan harus **di bawah role bot** (Server Settings → Roles).
+- `/channel unlock` hanya membuka channel yang dikunci lewat bot, supaya
+  channel yang memang read-only (misalnya pengumuman) tidak ikut terbuka.
+- Ping `@everyone` atau role yang tidak bisa di-mention butuh izin bot
+  **Mention Everyone**. Tanpa itu, bot hanya bisa ping role yang mengaktifkan
+  "Allow anyone to @mention this role".
+
 ## Audit log (admin)
 
 Bot mencatat aktivitas server dan mengirimnya ke channel audit:
@@ -77,7 +101,7 @@ Bot mencatat aktivitas server dan mengirimnya ke channel audit:
 - keluar-masuk voice
 - perubahan role, nickname, dan channel
 - ban
-- semua tindakan moderasi
+- semua tindakan moderasi dan manajemen server (role, kunci channel, slowmode, pengumuman)
 - percobaan memakai perintah tanpa izin
 
 Catatan disimpan **180 hari**.

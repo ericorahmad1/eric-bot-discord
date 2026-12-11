@@ -1,4 +1,4 @@
-import { COLORS } from '#core';
+import { COLORS, describeDuration } from '#core';
 import { EmbedBuilder } from 'discord.js';
 import type { AuditData, AuditEntry, AuditType, StoredAuditEntry } from './types.js';
 
@@ -6,6 +6,7 @@ const BLUE = 0x5865f2;
 
 const user = (id: string | null | undefined) => (id ? `<@${id}>` : '_tidak diketahui_');
 const channel = (id: string | null | undefined) => (id ? `<#${id}>` : '_channel tidak diketahui_');
+const role = (id: string | null | undefined) => (id ? `<@&${id}>` : '_role tidak diketahui_');
 const str = (data: AuditData, key: string): string | null => {
   const value = data[key];
   return typeof value === 'string' && value.length > 0 ? value : null;
@@ -215,6 +216,46 @@ export function describe(entry: AuditEntry): Described {
       }`,
       color: COLORS.error,
     }),
+    'management.roleAdded': () => ({
+      title: '🎭 Role diberikan',
+      description: `${t} mendapat ${role(str(d, 'roleId'))}${by}\n${reasonLine(d)}`,
+      color: BLUE,
+    }),
+    'management.roleRemoved': () => ({
+      title: '🎭 Role dicabut',
+      description: `${role(str(d, 'roleId'))} dicabut dari ${t}${by}\n${reasonLine(d)}`,
+      color: BLUE,
+    }),
+    'management.channelLocked': () => ({
+      title: '🔒 Channel dikunci',
+      description: `${channel(entry.channelId)}${by}\n${reasonLine(d)}`,
+      color: COLORS.warning,
+    }),
+    'management.channelUnlocked': () => ({
+      title: '🔓 Channel dibuka',
+      description: `${channel(entry.channelId)}${by}\n${reasonLine(d)}`,
+      color: COLORS.success,
+    }),
+    'management.slowmode': () => {
+      const seconds = num(d, 'seconds') ?? 0;
+      return {
+        title: '🐢 Slowmode diubah',
+        description: `${channel(entry.channelId)}: ${
+          seconds > 0 ? describeDuration(seconds * 1000) : 'dimatikan'
+        }${by}`,
+        color: BLUE,
+      };
+    },
+    'management.announced': () => {
+      const pinged = str(d, 'pingRoleId');
+      return {
+        title: '📢 Pengumuman dikirim',
+        description: `Di ${channel(entry.channelId)}${by}${
+          pinged ? ` · ping ${pinged === entry.guildId ? '@everyone' : role(pinged)}` : ''
+        }${str(d, 'url') ? ` · [lihat pesan](${str(d, 'url')})` : ''}`,
+        color: BLUE,
+      };
+    },
     'command.denied': () => ({
       title: '🚫 Perintah ditolak',
       description: `${t} mencoba \`/${str(d, 'command') ?? '?'}\`${
