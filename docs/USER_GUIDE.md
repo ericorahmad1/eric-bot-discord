@@ -23,8 +23,10 @@ setelah 15 detik.
 
 ## Menyapa bot
 
-Mention bot tanpa perintah, misalnya `@Eric Bot` atau `@Eric Bot apa kabar`,
-dan bot membalas sapaan sesuai waktu (pagi, siang, sore, atau malam WIB).
+Mention bot tanpa teks, cukup `@Eric Bot`, dan bot membalas sapaan sesuai
+waktu (pagi, siang, sore, atau malam WIB). Kalau kamu menulis pertanyaan
+setelah mention, misalnya `@Eric Bot apa kabar?`, AI yang menjawab (lihat
+bagian **AI**).
 Bot menyebut dirinya **Hamba**. Owner bot dipanggil **Tuan**; member lain
 dipanggil dengan nama tampilannya.
 
@@ -240,6 +242,33 @@ Aturan:
   diputar, bot masuk lagi ke voice channel yang sama dan **melanjutkan lagu
   dari posisi terakhir**, lalu antreannya. Ini hanya terjadi kalau masih ada
   orang di voice channel itu.
+
+## AI
+
+Bot bisa menjawab pertanyaan dan meringkas obrolan dengan AI (Google Gemini).
+
+| Cara | Fungsi |
+|---|---|
+| `/ask pertanyaan` atau `!tanya pertanyaan` | Tanya apa saja |
+| `@Eric Bot pertanyaan` | Sama dengan `/ask` |
+| Balas (reply) jawaban bot | Pertanyaan lanjutan |
+| `/summary` atau `!ringkas` | Ringkas 50 pesan terakhir di channel ini (`/summary jumlah:100` untuk sampai 100) |
+| `/forget` (mod ke atas) | Hapus ingatan AI di channel ini |
+
+- Bot **mengingat percakapan per channel**: kira-kira 50 pesan terakhir,
+  ditambah ringkasan obrolan yang lebih lama. Ingatan dihapus otomatis setelah
+  90 hari, atau langsung dengan `/forget`.
+- Setiap member bisa bertanya **100 kali per hari** (reset pukul 00.00 WIB),
+  dengan jeda 5 detik antar pertanyaan. Kalau AI sedang gangguan, jatahmu
+  tidak berkurang.
+- Kalau `@Eric Bot` diikuti nama perintah (misalnya `@Eric Bot help`), yang
+  dijalankan perintahnya, bukan AI.
+- Jawaban AI tidak pernah mem-ping siapa pun.
+- **Privasi:** pertanyaan, ingatan channel, dan obrolan yang diringkas
+  dikirim ke Google Gemini. Eric Bot memakai **free tier**, sehingga Google
+  dapat memakai isinya untuk meningkatkan produknya. Jangan menulis data
+  pribadi atau rahasia ke AI.
+- AI bisa salah. Periksa lagi jawaban yang penting.
 
 ## Voice 24 jam (owner, admin, mod)
 

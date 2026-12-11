@@ -5,7 +5,7 @@
  * needs more of them.
  */
 import type { Client, Guild, GuildBasedChannel, GuildMember, Role, User } from 'discord.js';
-import type { CommandContext, ReplyOptions, ReplyPayload } from '../commands/types.js';
+import type { AccessLevel, CommandContext, ReplyOptions, ReplyPayload } from '../commands/types.js';
 import { ResolvedOptions, type ResolvedOption } from '../commands/context.js';
 import { addressFor } from '../persona/persona.js';
 import { defineBotConfig, type BotConfig } from '../config/bot-config.js';
@@ -120,11 +120,15 @@ export interface TestContextOptions {
   userId?: string;
   /** Caller's display name (default "Tester"); owners get `persona.ownerTitle` instead. */
   displayName?: string;
+  /** Caller's access level for `ctx.canUse` (default `everyone`; owners always pass). */
+  access?: AccessLevel;
   commandName?: string;
   overrides?: Partial<
     Pick<CommandContext, 'client' | 'guild' | 'member' | 'user' | 'channel' | 'message'>
   >;
 }
+
+const ACCESS_RANK: Record<AccessLevel, number> = { everyone: 0, mod: 1, admin: 2, owner: 3 };
 
 /** A CommandContext that records every reply instead of talking to Discord. */
 export function createTestContext(options: TestContextOptions): TestCommandContext {
@@ -152,6 +156,8 @@ export function createTestContext(options: TestContextOptions): TestCommandConte
     commandName: options.commandName ?? 'test',
     isOwner: owners.includes(userId),
     addressAs: addressFor({ id: userId, displayName }, owners, options.module.botConfig.persona),
+    canUse: (level: AccessLevel) =>
+      owners.includes(userId) || ACCESS_RANK[options.access ?? 'everyone'] >= ACCESS_RANK[level],
     replies,
     get deferred() {
       return deferred;

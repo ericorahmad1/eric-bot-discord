@@ -16,6 +16,7 @@ import type { ModuleContext } from '../module/types.js';
 import type { Logger } from '../utils/logger.js';
 import type { RawArgument } from './prefix-parser.js';
 import type {
+  AccessLevel,
   CommandContext,
   CommandOption,
   CommandOptions,
@@ -201,6 +202,7 @@ interface ContextBase {
   commandName: string;
   isOwner: boolean;
   addressAs: string;
+  canUse(level: AccessLevel): boolean;
 }
 
 export function createSlashContext(
