@@ -16,7 +16,8 @@ and with a text prefix (`!help`), from a single definition.
 | `music` | Music from YouTube, YouTube Music, SoundCloud (`/play`, queue, player buttons) with yt-dlp + ffmpeg, continues after restarts; 24/7 voice presence (`/join`, `/leave`) | ✅ E3 |
 | `ai` | `/ask`, `@bot` questions and replies, `/summary`, `/forget`, with per-channel memory (Gemini) | ✅ E4 |
 | `reminders` | `/remind`, `/reminders`: personal reminders, delivered in the channel (or by DM) | ✅ E5 |
-| `tickets`, `tempvoice`, `codehelper`, `voicetracker`, `webhooks` | Community & personal tools | E5 |
+| `voicetracker` | `/voicetime`: how long members spend in voice (180 days, AFK channel excluded) | ✅ E5 |
+| `tickets`, `tempvoice`, `codehelper`, `webhooks` | Community & personal tools | E5 |
 
 A sister bot for a public community, Kazawa Bot, will share the same
 framework and modules (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).

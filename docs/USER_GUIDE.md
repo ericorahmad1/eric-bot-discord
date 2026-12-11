@@ -302,6 +302,24 @@ Contoh: `!remind 30m angkat jemuran`, `!remind besok 08:00 rapat pagi`,
 - Kalau bot sedang mati saat waktunya tiba, pengingat dikirim begitu bot
   menyala lagi, dengan keterangan terlambat.
 
+## Waktu voice
+
+Bot mencatat berapa lama member berada di voice channel.
+
+| Perintah | Fungsi |
+|---|---|
+| `/voicetime` atau `!voicetime` | Waktu voice-mu sendiri |
+| `/voicetime member:@teman` atau `!voicetime @teman` | Waktu voice member lain |
+
+- Yang ditampilkan: hari ini (sejak pukul 00.00 WIB), 7 hari, 30 hari, dan
+  180 hari terakhir, jumlah sesi, channel yang paling sering dipakai, channel
+  tempatnya sekarang, dan 5 sesi terakhir.
+- Semua member bisa melihat waktu voice member lain.
+- **AFK channel dan bot tidak dihitung.** Mute atau deafen tetap dihitung.
+- Catatan disimpan 180 hari, lalu dihapus otomatis.
+- Kalau bot restart, member yang masih di channel yang sama tetap dihitung
+  tanpa putus.
+
 ## Voice 24 jam (owner, admin, mod)
 
 Bot bisa diam di voice channel **24 jam**, juga saat channel kosong. Setelah
