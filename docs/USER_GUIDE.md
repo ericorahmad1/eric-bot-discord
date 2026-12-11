@@ -194,6 +194,25 @@ Catatan:
 - Kalau pesan panel terhapus, bot mengirim ulang pesan itu saat panel diubah
   berikutnya. Kalau role dihapus dari server, tombolnya ikut hilang.
 
+## Musik & voice 24 jam (owner, admin, mod)
+
+Bot bisa diam di voice channel **24 jam**, juga saat channel kosong. Setelah
+bot restart (misalnya PC menyala ulang atau bot di-update), bot otomatis masuk
+lagi ke channel itu.
+
+| Perintah | Fungsi |
+|---|---|
+| `/join` | Bot masuk ke voice channel tempat kamu berada dan tetap di sana |
+| `/join channel:🔊Lounge` | Bot masuk ke channel yang dipilih |
+| `/leave` | Bot keluar dan mode 24 jam mati |
+
+Catatan:
+- Kalau bot **dipindah** ke channel lain lewat Discord, channel baru itu yang
+  menjadi tempat 24 jamnya.
+- Kalau bot **di-disconnect** lewat Discord, itu sama dengan `/leave`.
+- Kalau channel-nya dihapus, mode 24 jam mati.
+- Pemutar musik (`/play` dan lainnya) menyusul di tahap berikutnya.
+
 ## Arti ikon di `/status`
 
 | Ikon | Arti |
