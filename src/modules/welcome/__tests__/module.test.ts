@@ -13,7 +13,8 @@ import {
   type GuildMember,
   type Role,
 } from 'discord.js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { timing } from '../bans.js';
 import { welcomeCommand } from '../commands/welcome.js';
 import { events } from '../events.js';
 import module from '../index.js';
@@ -56,6 +57,7 @@ function setup(patch: Partial<WelcomeSettings> = {}, options: { channel?: boolea
     iconURL: () => null,
     channels: { cache: new Map([[CHANNEL, channel]]) },
     roles: { cache: new Map([[ROLE, role]]) },
+    bans: { fetch: vi.fn(() => Promise.reject(new Error('Unknown Ban'))) },
     members: {
       me: {
         roles: { highest: { position: 10 } },
@@ -154,6 +156,10 @@ describe('member joins', () => {
 });
 
 describe('member leaves', () => {
+  beforeAll(() => {
+    timing.settleMs = 0;
+  });
+
   it('posts the goodbye without pinging', async () => {
     const { ctx, send, member } = setup();
     await run('guildMemberRemove', ctx, member().member);
@@ -164,6 +170,30 @@ describe('member leaves', () => {
     const { ctx, send, member } = setup({ goodbyeEnabled: false });
     await run('guildMemberRemove', ctx, member().member);
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('skips the goodbye when the ban event arrived', async () => {
+    const { ctx, send, guild, member } = setup();
+    await run('guildBanAdd', ctx, { guild, user: { id: MEMBER } });
+    await run('guildMemberRemove', ctx, member().member);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('asks Discord whether the member was banned when it can', async () => {
+    const { ctx, send, guild, member } = setup();
+    guild.members.me.permissions = new PermissionsBitField(PermissionFlagsBits.BanMembers);
+    guild.bans.fetch.mockResolvedValueOnce(undefined as never);
+    await run('guildMemberRemove', ctx, member().member);
+    expect(guild.bans.fetch).toHaveBeenCalledWith({ user: MEMBER, force: true });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('still says goodbye after a kick (no ban found)', async () => {
+    const { ctx, send, guild, member } = setup();
+    guild.members.me.permissions = new PermissionsBitField(PermissionFlagsBits.BanMembers);
+    await run('guildMemberRemove', ctx, member().member);
+    expect(guild.bans.fetch).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledOnce();
   });
 
   it('stays quiet without a channel', async () => {

@@ -155,7 +155,9 @@ Catatan:
 - Kalau server memakai verifikasi aturan (*Membership Screening*), role
   diberikan setelah member menyetujui aturan.
 - Member yang menutup DM-nya tidak akan menerima DM sambutan.
-- Pesan perpisahan juga terkirim saat member di-kick atau di-ban.
+- Member yang di-**ban** tidak mendapat pesan perpisahan. Member yang keluar
+  sendiri atau di-kick tetap mendapatkannya (dikirim sekitar 3 detik setelah
+  member keluar).
 
 ## Arti ikon di `/status`
 

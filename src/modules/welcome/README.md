@@ -38,10 +38,17 @@ the server name instead). Only the welcome pings, and only the new member.
 | Event               | What happens                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------ |
 | `guildMemberAdd`    | Auto-role, welcome post and DM, each independent so one failure does not stop the rest |
-| `guildMemberRemove` | Goodbye post (also after a kick or ban)                                              |
+| `guildMemberRemove`  | Goodbye post after ~3 s, except for banned members (also after a kick)                 |
+| `guildBanAdd`        | Remembers the ban for a minute so the goodbye is skipped                               |
 | `guildMemberUpdate` | Auto-role once a member passes membership screening                                  |
 
 Bots are ignored: no messages and no auto-role.
+
+Banned members get no goodbye (owner's choice). The ban event and the leave
+event can arrive in either order, so the goodbye waits ~3 seconds and then
+checks the remembered ban; if none was seen and the bot has Ban Members, it
+asks Discord (`guild.bans.fetch`). Without Ban Members and without the event,
+the goodbye is sent.
 
 ## Auto-role rules (`checks.ts`)
 
@@ -77,4 +84,5 @@ None.
 
 ## Permissions
 
-Manage Roles (auto-role). Intent: Server Members (privileged).
+Manage Roles (auto-role). Ban Members is used when present (ban check) but not
+requested. Intents: Server Members (privileged), Guild Moderation (ban events).

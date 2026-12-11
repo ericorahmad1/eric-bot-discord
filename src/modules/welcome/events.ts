@@ -1,4 +1,5 @@
 import { defineEvent, type ModuleContext } from '#core';
+import { rememberBan, settle, wasBanned } from './bans.js';
 import type { WelcomeSettings } from './settings.js';
 import { giveAutoRole, messageFor, postToChannel, sendDm } from './service.js';
 
@@ -28,10 +29,19 @@ const memberJoined = defineEvent('guildMemberAdd', async (ctx, member) => {
   });
 });
 
+/** No goodbye for banned members (owner's choice); kicks and normal leaves still get one. */
 const memberLeft = defineEvent('guildMemberRemove', async (ctx, member) => {
+  const guildId = member.guild.id;
   if (member.user.bot) return;
-  if (!ctx.settings<WelcomeSettings>(member.guild.id).goodbyeEnabled) return;
+  if (!ctx.settings<WelcomeSettings>(guildId).goodbyeEnabled) return;
+  if (!ctx.guilds.get(guildId)?.welcomeChannelId) return;
+  await settle();
+  if (await wasBanned(ctx, member.guild, member.id)) return;
   await postToChannel(ctx, member.guild, messageFor(ctx, 'goodbye', member));
+});
+
+const memberBanned = defineEvent('guildBanAdd', (ctx, ban) => {
+  rememberBan(ctx, ban.guild.id, ban.user.id);
 });
 
 /** Members who join a server with membership screening get the auto-role once they accept the rules. */
@@ -40,4 +50,4 @@ const memberAccepted = defineEvent('guildMemberUpdate', async (ctx, before, afte
   await giveAutoRole(ctx, after);
 });
 
-export const events = [memberJoined, memberLeft, memberAccepted];
+export const events = [memberJoined, memberLeft, memberBanned, memberAccepted];

@@ -9,7 +9,8 @@ export default defineModule({
   label: 'Welcome',
   emoji: '👋',
   description: 'Pesan sambutan & perpisahan, DM member baru, dan auto-role',
-  intents: [GatewayIntentBits.GuildMembers],
+  // GuildModeration: ban events, so banned members get no goodbye.
+  intents: [GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildModeration],
   // guildMemberRemove for members the bot has not cached.
   partials: [Partials.GuildMember],
   permissions: [PermissionFlagsBits.ManageRoles],
