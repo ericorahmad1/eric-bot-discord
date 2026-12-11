@@ -3,6 +3,7 @@ import { botConfig } from './bot.config.js';
 import audit from './modules/audit/index.js';
 import management from './modules/management/index.js';
 import moderation from './modules/moderation/index.js';
+import welcome from './modules/welcome/index.js';
 
 /**
  * The only place where modules are assembled. Add a feature by importing its
@@ -10,5 +11,5 @@ import moderation from './modules/moderation/index.js';
  */
 await runBot({
   config: botConfig,
-  modules: [moderation, management, audit],
+  modules: [moderation, management, audit, welcome],
 });

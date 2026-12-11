@@ -94,7 +94,7 @@ Batasan yang perlu diketahui: Discord mengizinkan beberapa sesi gateway dengan t
 | `moderation` | `/warn`, `/warnings`, `/timeout`, `/kick`, `/ban`, `/purge` | ✔ | ✔ |
 | `management` | `/role add/remove`, `/channel lock/unlock`, `/slowmode`, `/announce` | ✔ | ✔ |
 | `audit` | Pesan dihapus/diedit, join/leave, voice, role/channel, ban | ✔ (isi pesan disimpan) | ✔ (metadata saja) |
-| `welcome` | Pesan sambutan + auto-role | ✔ | ✔ |
+| `welcome` | Pesan sambutan & perpisahan, DM member baru, auto-role (1 role) | ✔ | ✔ |
 | `reactionroles` | Button roles (self-assign) | ✔ | ✔ |
 | `streams` | Notifikasi live & upload, role "Sedang Live", jadwal stream | — | ✔ |
 | `music` | `/join` (24/7), `/play`, `/skip`, `/queue`, `/leave`, `/pause`, `/resume`, `/nowplaying`, tombol player | ✔ | ✔ |
@@ -648,5 +648,6 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5.7 | 2026-12-10 | E2 audit: channel audit diatur lewat `/audit channel` (bukan wizard `/setup`), plus `/audit lihat`, `/audit isi`, `/audit cari`. Kebijakan per bot di `BotConfig.audit` (Eric: isi pesan disimpan, 180 hari; dikonfirmasi owner). Isi pesan hanya tersedia untuk pesan yang ada di cache bot sejak start terakhir. Tindakan bot (ban/kick/purge) dicatat sekali, lewat event moderasi. | Detail implementasi; tidak mengubah lingkup |
 | 5.8 | 2026-12-11 | E2 manajemen: `/role add/remove` level `admin`, role berizin pengelola hanya bisa diberikan pemilik server/owner bot; `/channel lock/unlock` dan `/slowmode` level `mod`; lock menyimpan izin sebelumnya (`management_channel_locks`) dan unlock mengembalikannya persis, channel yang tidak dikunci lewat bot tidak dibuka; `/announce` slash-only (embed, `\n` = baris baru, ping opsional). Mention Everyone tidak diminta secara default. | Detail implementasi; tidak mengubah lingkup |
 | 5.9 | 2026-12-11 | Modul manajemen meminta izin **Mention Everyone**, sehingga `/announce` bisa ping `@everyone` dan role yang tidak bisa di-mention (menggantikan catatan 5.8). Angka izin undangan Eric: `1494918622358`. | Dikonfirmasi owner |
+| 5.10 | 2026-12-11 | E2 welcome: diatur lewat `/welcome lihat/channel/pesan/perpisahan/dm/autorole/tes` (seperti `/audit`, bukan wizard `/setup`). Sambutan berupa embed + foto profil, hanya member baru yang di-ping; pesan perpisahan aktif bawaan; DM member baru mati bawaan; variabel `{user}` `{nama}` `{server}` `{jumlah}`; auto-role **1 role** (lebih dari satu menyusul), tidak untuk akun bot, tidak boleh role berizin pengelola, menunggu Membership Screening. Pengaturan di `guild_modules.settings_json`, channel di `guild_configs.welcome_channel_id`; tanpa tabel baru. | Bentuk, perpisahan, DM, variabel, dan 1 role dikonfirmasi owner; `/welcome` mengikuti pola `/audit` |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.
