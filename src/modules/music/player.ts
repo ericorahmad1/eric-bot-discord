@@ -17,6 +17,7 @@ import { PermissionFlagsBits, type BaseMessageOptions, type Message } from 'disc
 import { openAudio, type AudioProcess, type Spawner } from './ffmpeg.js';
 import { TrackQueue, type AdvanceReason, type Limits } from './queue.js';
 import { MusicRepository } from './repository.js';
+import type { PlayerSnapshot } from './repository.js';
 import type { LoopMode, QueueItem, Stream, Track } from './track.js';
 import { nowPlayingEmbed, playerButtons, trackLink, type PlayerView } from './views.js';
 import { YtDlpError, type YtDlp } from './ytdlp.js';
@@ -46,6 +47,10 @@ export interface PlayerHost {
   release(guildId: string): void;
   /** The player is gone; drop it from the service. */
   forget(player: GuildPlayer): void;
+  /** The queue or the playing track changed: save it for a restart. */
+  save(player: GuildPlayer): void;
+  /** Nothing to pick up after a restart any more. */
+  clear(guildId: string): void;
 }
 
 export type EndReason = 'released' | 'disconnected' | 'shutdown';
@@ -165,11 +170,65 @@ export class GuildPlayer {
     this.cancelIdle();
     this.queue.add(items);
     if (this.queue.current) {
+      this.host.save(this);
       void this.prefetch();
       return false;
     }
     void this.next('ended');
     return true;
+  }
+
+  /** Removes a waiting track (1-based, as in /queue). */
+  removeAt(position: number): QueueItem | null {
+    const removed = this.queue.remove(position);
+    if (removed) {
+      this.host.save(this);
+      void this.prefetch();
+    }
+    return removed;
+  }
+
+  shuffle(): void {
+    this.queue.shuffle();
+    this.host.save(this);
+    void this.prefetch();
+  }
+
+  /** What a restart needs, or null when nothing plays or the bot is not in voice. */
+  snapshot(): PlayerSnapshot | null {
+    const current = this.queue.current;
+    const voiceChannelId = this.host.ctx.client.guilds.cache.get(this.guildId)?.members.me?.voice
+      .channelId;
+    if (!current || !voiceChannelId) return null;
+    const plain = (item: QueueItem) => ({ track: item.track, requesterId: item.requesterId });
+    return {
+      voiceChannelId,
+      textChannelId: this.textChannelId,
+      loop: this.queue.loop,
+      current: plain(current),
+      positionMs: this.positionMs(),
+      queue: this.queue.items.map(plain),
+    };
+  }
+
+  /** Picks the music up where it was before a restart. */
+  restore(snapshot: PlayerSnapshot): void {
+    this.cancelIdle();
+    this.queue.loop = snapshot.loop;
+    this.queue.items = snapshot.queue.map((item) => ({ ...item, stream: null }));
+    const current: QueueItem = { ...snapshot.current, stream: null };
+    this.queue.current = current;
+    this.textChannelId = snapshot.textChannelId;
+    void this.post({
+      embeds: [
+        infoEmbed(
+          this.host.ctx.botConfig,
+          undefined,
+          `🔄 ${selfRef(this.host.ctx.botConfig.persona, true)} kembali dan melanjutkan musik dari posisi terakhir.`,
+        ),
+      ],
+    });
+    void this.start(current, snapshot.positionMs, true);
   }
 
   skip(): boolean {
@@ -218,6 +277,7 @@ export class GuildPlayer {
 
   setLoop(mode: LoopMode): void {
     this.queue.loop = mode;
+    this.host.save(this);
     void this.prefetch();
   }
 
@@ -277,6 +337,7 @@ export class GuildPlayer {
     this.detach();
     this.audio.removeAllListeners();
     if (reason === 'disconnected') {
+      this.host.clear(this.guildId);
       void this.post({
         embeds: [
           infoEmbed(
@@ -345,6 +406,7 @@ export class GuildPlayer {
     this.resource = resource;
     this.offsetMs = startMs;
     this.audio.play(resource);
+    this.host.save(this);
     if (announce) {
       this.log.info(
         { guildId: this.guildId, source: item.track.source, title: item.track.title },
@@ -420,6 +482,7 @@ export class GuildPlayer {
   }
 
   private finished(): void {
+    this.host.clear(this.guildId);
     void this.clearButtons();
     const state = new MusicRepository(this.host.ctx.db).get(this.guildId);
     const here = this.host.ctx.client.guilds.cache.get(this.guildId)?.members.me?.voice.channelId;

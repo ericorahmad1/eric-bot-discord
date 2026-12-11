@@ -116,6 +116,9 @@ server. If the release changed the invite permissions (CHANGELOG / the
 `invite URL` log line), open that URL once per server to update the bot's
 permissions, then run `/status` in Discord: no module should show ⚠️.
 
+Music that is playing during an update continues after it, from where it
+was (as long as someone is still in the voice channel).
+
 Music: yt-dlp updates itself at start and every 24 hours (`yt-dlp updated`
 in the logs). A rebuild also downloads the latest yt-dlp. When YouTube stops
 playing, rebuild first: `docker compose build --no-cache bot && docker compose up -d`.

@@ -6,7 +6,7 @@ import {
   replyText,
   TEST_GUILD_ID,
 } from '#core/testing';
-import { ChannelType, type GuildMember } from 'discord.js';
+import { ChannelType, Collection, type GuildMember } from 'discord.js';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,7 +87,8 @@ vi.mock('@discordjs/voice', () => {
 });
 
 const { playCommand } = await import('../commands/play.js');
-const { skipCommand, volumeCommand, queueCommand } = await import('../commands/controls.js');
+const { skipCommand, stopCommand, volumeCommand, queueCommand } =
+  await import('../commands/controls.js');
 const { joinCommand } = await import('../commands/stay.js');
 const { events } = await import('../events.js');
 const { default: module } = await import('../index.js');
@@ -111,7 +112,7 @@ function voiceChannel(id: string) {
     joinable: true,
     isVoiceBased: () => true,
     permissionsFor: () => ({ has: () => true }),
-    members: new Map(),
+    members: new Collection<string, { user: { bot: boolean } }>(),
   };
 }
 
@@ -180,7 +181,11 @@ function world(results: Record<string, string | Error> = {}) {
     await command.execute(test as never);
     return test;
   };
-  return { ctx, run, targets, repo: new MusicRepository(ctx.db) };
+  const listen = (channelId: string, count = 1) => {
+    const channel = channels.get(channelId) as ReturnType<typeof voiceChannel>;
+    for (let i = 0; i < count; i++) channel.members.set(`human${i}`, { user: { bot: false } });
+  };
+  return { ctx, run, targets, listen, repo: new MusicRepository(ctx.db) };
 }
 
 const text = (test: Awaited<ReturnType<ReturnType<typeof world>['run']>>) =>
@@ -339,5 +344,103 @@ describe('24/7 and music together', () => {
     await v.run(playCommand, { lagu: opt.string('a') }, MUSIC);
     musicFor(v.ctx).release(TEST_GUILD_ID);
     expect(fake.connections.size).toBe(0);
+  });
+});
+
+describe('restore after a restart', () => {
+  const ready = (ctx: ModuleContext) =>
+    (events.find((e) => e.event === 'clientReady')!.handle as (c: ModuleContext) => Promise<void>)(
+      ctx,
+    );
+  const track = (id: string) => ({
+    title: `Song ${id}`,
+    url: `https://www.youtube.com/watch?v=${id}`,
+    source: 'youtube' as const,
+    durationMs: 200_000,
+    author: null,
+    thumbnail: null,
+    live: false,
+  });
+  const snapshot = {
+    voiceChannelId: MUSIC,
+    textChannelId: TEXT,
+    loop: 'queue' as const,
+    current: { track: track('a'), requesterId: 'u1' },
+    positionMs: 61_000,
+    queue: [
+      { track: track('b'), requesterId: 'u2' },
+      { track: track('c'), requesterId: 'u1' },
+    ],
+  };
+  const flush = async () => {
+    for (let i = 0; i < 30; i++) await Promise.resolve();
+  };
+
+  it('stores and reads back the player, and skips unreadable rows', () => {
+    const w = world();
+    w.repo.savePlayer(TEST_GUILD_ID, snapshot, 1);
+    expect(w.repo.loadPlayer(TEST_GUILD_ID)).toEqual(snapshot);
+    expect(w.repo.savedPlayers()).toEqual([TEST_GUILD_ID]);
+    w.ctx.db.prepare('UPDATE music_queue SET track = ? WHERE position = 0').run('{"title":1}');
+    expect(w.repo.loadPlayer(TEST_GUILD_ID)?.queue).toHaveLength(1);
+    w.repo.savePosition(TEST_GUILD_ID, 90_000, 2);
+    expect(w.repo.loadPlayer(TEST_GUILD_ID)?.positionMs).toBe(90_000);
+    w.repo.clearPlayer(TEST_GUILD_ID, 3);
+    expect(w.repo.loadPlayer(TEST_GUILD_ID)).toBeNull();
+    expect(w.repo.savedPlayers()).toEqual([]);
+  });
+
+  it('a broken saved track means nothing to resume', () => {
+    const w = world();
+    w.repo.savePlayer(TEST_GUILD_ID, snapshot, 1);
+    w.ctx.db.prepare('UPDATE music_state SET current_track = ?').run('not json');
+    expect(w.repo.loadPlayer(TEST_GUILD_ID)).toBeNull();
+  });
+
+  it('rejoins the music channel and continues instead of going home', async () => {
+    const w = world({ 'https://www.youtube.com/watch?v=a': entry('a') });
+    w.repo.stay(TEST_GUILD_ID, HOME, null, 0);
+    w.repo.savePlayer(TEST_GUILD_ID, snapshot, 1);
+    w.listen(MUSIC);
+    await ready(w.ctx);
+    await flush();
+    expect(fake.botChannel.id).toBe(MUSIC);
+    const player = musicFor(w.ctx).get(TEST_GUILD_ID)!;
+    expect(player.queue.current?.track.url).toBe('https://www.youtube.com/watch?v=a');
+    expect(player.queue.items.map((i) => i.requesterId)).toEqual(['u2', 'u1']);
+    expect(player.queue.loop).toBe('queue');
+    expect(w.repo.get(TEST_GUILD_ID)?.homeChannelId).toBe(HOME);
+  });
+
+  it('does not resume for an empty channel, and goes home instead', async () => {
+    const w = world();
+    w.repo.stay(TEST_GUILD_ID, HOME, null, 0);
+    w.repo.savePlayer(TEST_GUILD_ID, snapshot, 1);
+    await ready(w.ctx);
+    expect(musicFor(w.ctx).get(TEST_GUILD_ID)).toBeUndefined();
+    expect(fake.botChannel.id).toBe(HOME);
+    expect(w.repo.savedPlayers()).toEqual([]);
+  });
+
+  it('leaves another process its saved music', async () => {
+    const w = world();
+    (w.ctx as { handlesGuild: (id: string) => boolean }).handlesGuild = () => false;
+    w.repo.savePlayer(TEST_GUILD_ID, snapshot, 1);
+    await ready(w.ctx);
+    expect(w.repo.savedPlayers()).toEqual([TEST_GUILD_ID]);
+  });
+
+  it('saves on shutdown, and /stop forgets', async () => {
+    const w = world({ 'ytsearch1:a': entry('a'), 'ytsearch1:b': entry('b') });
+    await w.run(playCommand, { lagu: opt.string('a') });
+    await w.run(playCommand, { lagu: opt.string('b') });
+    expect(w.repo.loadPlayer(TEST_GUILD_ID)?.queue.map((i) => i.track.title)).toEqual(['Song b']);
+    await module.dispose!(w.ctx);
+    expect(w.repo.loadPlayer(TEST_GUILD_ID)?.current.track.title).toBe('Song a');
+
+    const v = world({ 'ytsearch1:a': entry('a') });
+    await v.run(playCommand, { lagu: opt.string('a') });
+    await v.run(stopCommand);
+    expect(v.repo.loadPlayer(TEST_GUILD_ID)).toBeNull();
   });
 });
