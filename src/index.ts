@@ -6,6 +6,7 @@ import management from './modules/management/index.js';
 import moderation from './modules/moderation/index.js';
 import music from './modules/music/index.js';
 import reactionroles from './modules/reactionroles/index.js';
+import reminders from './modules/reminders/index.js';
 import welcome from './modules/welcome/index.js';
 
 /**
@@ -14,5 +15,5 @@ import welcome from './modules/welcome/index.js';
  */
 await runBot({
   config: botConfig,
-  modules: [moderation, management, audit, welcome, reactionroles, music, ai],
+  modules: [moderation, management, audit, welcome, reactionroles, music, ai, reminders],
 });

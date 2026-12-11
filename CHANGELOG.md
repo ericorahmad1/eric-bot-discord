@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.12.0)
+- New module **reminders** (⏰ Pengingat), phase E5: `/remind waktu pesan` (`!remind`, `!ingatkan`), `/reminders lihat` and `/reminders hapus nomor` (`!pengingat`). Times: durations (`10m`, `2j`, `1j30m`, `3 hari`), times (`21:00`, `jam 9`), `besok`/`lusa`/`hari ini`, dates (`25/12 08:00`), in the guild's time zone, 1 minute to 1 year ahead; in the prefix form the time may span several words. Up to 25 active reminders per member per server. Job `reminders-deliver` (every 30 s) pings only the owner in the original channel, falls back to a DM, notes late deliveries, and deletes delivered reminders after 7 days. Table `reminders`. Invite permissions unchanged. SPEC rev 5.18 (E5 plan).
+
 ### Shared (v0.11.0)
 - **ai**: model fallback. `GEMINI_MODEL` takes a comma-separated list tried in order (default `gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite`, was `gemini-3.8-flash`, which timed out on the free tier). A busy, failing or slow model (over 15 s; the last one 60 s) is skipped for 2 minutes, a wrong model name for 30 minutes; refusals are not retried. SPEC rev 5.17.
 
