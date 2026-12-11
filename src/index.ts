@@ -7,6 +7,7 @@ import moderation from './modules/moderation/index.js';
 import music from './modules/music/index.js';
 import reactionroles from './modules/reactionroles/index.js';
 import reminders from './modules/reminders/index.js';
+import tempvoice from './modules/tempvoice/index.js';
 import voicetracker from './modules/voicetracker/index.js';
 import welcome from './modules/welcome/index.js';
 
@@ -26,5 +27,6 @@ await runBot({
     ai,
     reminders,
     voicetracker,
+    tempvoice,
   ],
 });
