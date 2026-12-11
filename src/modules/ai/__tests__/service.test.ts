@@ -3,7 +3,15 @@ import { createFakeClock, createTestModuleContext, TEST_GUILD_ID } from '#core/t
 import { ApiError } from '@google/genai';
 import { describe, expect, it, vi } from 'vitest';
 import ai from '../index.js';
-import { classifyLlmError, LlmError, toGeminiContents, type LlmRequest } from '../provider.js';
+import {
+  classifyLlmError,
+  FallbackProvider,
+  LlmError,
+  parseModels,
+  REST_MS,
+  toGeminiContents,
+  type LlmRequest,
+} from '../provider.js';
 import { AiService, cleanAnswer, dayKey, MEMORY } from '../service.js';
 
 const ERIC = defineBotConfig({
@@ -231,5 +239,96 @@ describe('helpers', () => {
     expect(classifyLlmError(api(403)).kind).toBe('auth');
     expect(classifyLlmError(api(503)).kind).toBe('unavailable');
     expect(classifyLlmError(new Error('fetch failed')).kind).toBe('unavailable');
+  });
+});
+
+describe('FallbackProvider', () => {
+  const request: LlmRequest = {
+    system: 's',
+    messages: [{ role: 'user', content: 'q' }],
+    maxOutputTokens: 10,
+  };
+  function chain(behaviour: Record<string, () => string | Error>) {
+    const clock = createFakeClock();
+    const calls: string[] = [];
+    const fallbacks: string[] = [];
+    const providers = Object.entries(behaviour).map(([name, run]) => ({
+      name,
+      provider: {
+        generate: () => {
+          calls.push(name);
+          const result = run();
+          return result instanceof Error
+            ? Promise.reject(result)
+            : Promise.resolve({ text: result, usage: 1 });
+        },
+      },
+    }));
+    const provider = new FallbackProvider(
+      providers,
+      (from, error) => fallbacks.push(`${from}:${error.kind}`),
+      clock.now,
+    );
+    return { provider, calls, fallbacks, clock };
+  }
+
+  it('moves to the next model when one is busy or down, and rests the failed one', async () => {
+    const c = chain({
+      a: () => new LlmError('busy', '429'),
+      b: () => new LlmError('unavailable', '504'),
+      c: () => 'dari c',
+    });
+    await expect(c.provider.generate(request)).resolves.toMatchObject({
+      text: 'dari c',
+      model: 'c',
+    });
+    expect(c.fallbacks).toEqual(['a:busy', 'b:unavailable']);
+
+    await c.provider.generate(request);
+    expect(c.calls).toEqual(['a', 'b', 'c', 'c']);
+
+    c.clock.advance(REST_MS.busy + 1);
+    await c.provider.generate(request);
+    expect(c.calls.slice(4)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('does not retry a refusal on another model', async () => {
+    const c = chain({ a: () => new LlmError('blocked', 'safety'), b: () => 'ok' });
+    await expect(c.provider.generate(request)).rejects.toMatchObject({ kind: 'blocked' });
+    expect(c.calls).toEqual(['a']);
+  });
+
+  it('throws the last error when every model fails, and tries all again even when resting', async () => {
+    const c = chain({
+      a: () => new LlmError('busy', '429'),
+      b: () => new LlmError('unavailable', 'x'),
+    });
+    await expect(c.provider.generate(request)).rejects.toMatchObject({ kind: 'unavailable' });
+    await expect(c.provider.generate(request)).rejects.toThrow();
+    expect(c.calls).toEqual(['a', 'b', 'a', 'b']);
+  });
+
+  it('parseModels reads a comma list without blanks or repeats', () => {
+    expect(parseModels(' gemini-3.6-flash , gemini-3.5-flash-lite,,gemini-3.6-flash ')).toEqual([
+      'gemini-3.6-flash',
+      'gemini-3.5-flash-lite',
+    ]);
+  });
+
+  it('the env accepts one model or a list, and rejects junk', () => {
+    const schema = ai.env!;
+    const key = 'k'.repeat(30);
+    expect(
+      schema.safeParse({ GEMINI_API_KEY: key, GEMINI_MODEL: 'gemini-3.6-flash' }).success,
+    ).toBe(true);
+    expect(
+      schema.safeParse({
+        GEMINI_API_KEY: key,
+        GEMINI_MODEL: 'gemini-3.6-flash, gemini-3.5-flash-lite',
+      }).success,
+    ).toBe(true);
+    expect(schema.safeParse({ GEMINI_API_KEY: key, GEMINI_MODEL: 'gemini 3.6' }).success).toBe(
+      false,
+    );
   });
 });

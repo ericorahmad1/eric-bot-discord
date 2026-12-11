@@ -322,7 +322,7 @@ Migrasi bersifat forward-only dan dijalankan otomatis saat start, satu transaksi
 
 ## 11. AI (Gemini)
 
-- `LlmProvider.generate({ system, messages, maxOutputTokens }) → { text, usage }`; implementasi `GeminiProvider`, model dari `GEMINI_MODEL`.
+- `LlmProvider.generate({ system, messages, maxOutputTokens }) → { text, usage }`; implementasi `GeminiProvider`, model dari `GEMINI_MODEL` (boleh daftar berurutan, dengan cadangan otomatis, rev 5.17).
 - Konteks dibangun dari system prompt per bot + `ai_summaries` (persistent) + giliran terakhir dari `ai_memories` sesuai `ai_mode`.
 - Mode `persistent`: jika > 50 giliran, giliran terlama diringkas ke `ai_summaries`, lalu dihapus.
 - `/summary`: hanya membaca channel tempat command dipanggil. Isi pesan dikirim sebagai data berdelimiter (mitigasi prompt injection).
@@ -334,7 +334,8 @@ Migrasi bersifat forward-only dan dijalankan otomatis saat start, satu transaksi
   - Tanpa perintah: `@Bot teks` (bila teks bukan nama perintah) dan **reply ke pesan teks bot** (bukan embed/tombol) diteruskan ke AI lewat hook core `conversation`. Saat AI `off`, mention kembali ke sapaan.
   - Kuota dihitung per hari lokal (`persona.timeZone`). Cooldown dipakai bersama `/ask` dan mention, dan dilepas lagi saat Gemini gagal.
   - `/forget` level `mod`. `/summary` membaca maks. 100 pesan, melewati pesan bot lain, tidak disimpan ke memori.
-  - Model bawaan `GEMINI_MODEL=gemini-3.8-flash`; jawaban dipecah maks. 4 pesan.
+  - Jawaban dipecah maks. 4 pesan.
+- Cadangan model (rev 5.17): `GEMINI_MODEL` berisi satu model atau daftar dipisah koma, dicoba berurutan. Model yang sibuk (429), gangguan (5xx), atau lebih lambat dari 15 detik (model terakhir 60 detik) dilewati 2 menit; nama model salah dilewati 30 menit; penolakan konten tidak dicoba ke model lain. Bawaan: `gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite`.
 
 ---
 
@@ -668,5 +669,6 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5.14 | 2026-12-11 | **Pemutar musik (E3b).** Batas Eric Bot (§4): antrean 100 lagu, 20 lagu/user, durasi maks. 3 jam, siaran live ditolak, playlist maks. 50 lagu; skip/stop oleh siapa saja di voice channel bot sampai DJ/vote-skip di E3c. YouTube diunduh lewat yt-dlp lalu disalurkan ke ffmpeg (link YouTube menolak ffmpeg langsung). Tunggu 2 menit setelah antrean habis dan 2 menit tanpa pendengar. `BotConfig.music`, `CommandOption.slashOnly`. | Dikonfirmasi owner (batas & aturan skip) |
 | 5.15 | 2026-12-11 | **E3c: antrean berlanjut setelah restart.** Tabel `music_queue` (migrasi 0002); posisi disimpan tiap 15 detik dan saat ada perubahan; tidak dilanjutkan bila channel kosong. **DJ/vote-skip dipindah ke K1**, karena Eric Bot membuka skip untuk semua pendengar dan fitur itu hanya dipakai Kazawa. | Dikonfirmasi owner |
 | 5.16 | 2026-12-11 | **E4 AI.** Gemini **free tier** (owner memilih gratis walau §11 menyarankan paid; member diberi tahu di USER_GUIDE). Model `gemini-3.8-flash`. Mention dengan teks dan reply ke jawaban bot dijawab AI; `/forget` khusus mod ke atas. `BotConfig.ai` menampung aturan §4 per bot; core mendapat hook modul `conversation` dan `CommandContext.canUse`. | Dikonfirmasi owner ("free tier, selain itu sesuai rekomendasi") |
+| 5.17 | 2026-12-11 | **Cadangan model AI.** `gemini-3.8-flash` selalu timeout di free tier, dan `gemini-3.6-flash` kadang sibuk (503/504). `GEMINI_MODEL` kini boleh berisi daftar model yang dicoba berurutan; model yang gagal dilewati sementara. Bawaan `gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite`. | Permintaan owner ("ketika modelnya sudah limit terus ganti ke model lain") |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.

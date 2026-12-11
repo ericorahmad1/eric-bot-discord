@@ -1,6 +1,15 @@
 import { selfRef, type AiMode, type GuildConfig, type ModuleContext } from '#core';
 import { chatSystemPrompt, compactRequest, summaryRequest, type ChannelLine } from './prompt.js';
-import { GeminiProvider, LlmError, type LlmMessage, type LlmProvider } from './provider.js';
+import {
+  geminiChain,
+  LlmError,
+  parseModels,
+  type LlmMessage,
+  type LlmProvider,
+} from './provider.js';
+
+/** Used when `GEMINI_MODEL` is empty: tried in this order (SPEC rev 5.17). */
+export const DEFAULT_MODELS = 'gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite';
 import { AiRepository, type StoredTurn } from './repository.js';
 
 const HOUR = 3_600_000;
@@ -89,7 +98,15 @@ export class AiService {
     this.now = tools.now ?? Date.now;
     this.provider =
       tools.provider ??
-      new GeminiProvider(env.GEMINI_API_KEY ?? '', env.GEMINI_MODEL ?? 'gemini-3.8-flash');
+      geminiChain(
+        env.GEMINI_API_KEY ?? '',
+        parseModels(env.GEMINI_MODEL ?? DEFAULT_MODELS),
+        (model, error) =>
+          ctx.logger.warn(
+            { model, kind: error.kind, err: error.message.slice(0, 300) },
+            'Gemini model failed, trying the next one',
+          ),
+      );
   }
 
   /** The guild's memory mode; a stored mode the bot does not allow falls back to its default. */

@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.11.0)
+- **ai**: model fallback. `GEMINI_MODEL` takes a comma-separated list tried in order (default `gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite`, was `gemini-3.8-flash`, which timed out on the free tier). A busy, failing or slow model (over 15 s; the last one 60 s) is skipped for 2 minutes, a wrong model name for 30 minutes; refusals are not retried. SPEC rev 5.17.
+
 ### Shared (v0.10.0)
 - New module **ai** (🤖 AI), phase E4: `/ask` (`!tanya`), `/summary` (`!ringkas`), `/forget` (mod, `!lupakan`) with Google Gemini (`@google/genai` 3.9, default model `gemini-3.8-flash`). Memory modes `off`/`stateless`/`short`/`persistent` (50 turns + rolling summary, 90 days); daily quotas per member and guild; cooldown per mode; answers split into at most 4 messages, never pinging; `/summary` sends the channel as delimited data. Hourly `ai-cleanup` job. Tables `ai_memories`, `ai_summaries`, `ai_usage`. Env `GEMINI_API_KEY` (module off without it), optional `GEMINI_MODEL`. Invite permissions unchanged.
 - Core: `BotConfig.ai` (`allowedModes`, `defaultMode`, `cooldownMs`, `dailyUserLimit`, `dailyGuildLimit`, `summaryAccess`, `summaryMaxMessages`, `personality`); defaults follow Kazawa's rules in SPEC §4 and never allow `persistent`.

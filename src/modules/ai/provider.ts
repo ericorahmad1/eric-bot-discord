@@ -16,6 +16,8 @@ export interface LlmResult {
   text: string;
   /** Total tokens billed for the request (input + output), 0 when unknown. */
   usage: number;
+  /** The model that answered, when the provider knows it. */
+  model?: string;
 }
 
 /** SPEC §11: the module talks to the model only through this interface. */
@@ -68,16 +70,29 @@ export function toGeminiContents(messages: readonly LlmMessage[]) {
   return contents;
 }
 
-const REQUEST_TIMEOUT_MS = 60_000;
+/** How long one model may take before the next one is tried. */
+export const MODEL_TIMEOUT_MS = 15_000;
+/** The last model in the list gets longer: there is nothing left to fall back to. */
+export const LAST_MODEL_TIMEOUT_MS = 60_000;
+
+/** `GEMINI_MODEL`: one model or a comma-separated list, best first. */
+export function parseModels(value: string): string[] {
+  const models = value
+    .split(',')
+    .map((model) => model.trim())
+    .filter((model) => model.length > 0);
+  return [...new Set(models)];
+}
 
 export class GeminiProvider implements LlmProvider {
   private readonly client: GoogleGenAI;
 
   constructor(
     apiKey: string,
-    private readonly model: string,
+    readonly model: string,
+    timeoutMs = LAST_MODEL_TIMEOUT_MS,
   ) {
-    this.client = new GoogleGenAI({ apiKey, httpOptions: { timeout: REQUEST_TIMEOUT_MS } });
+    this.client = new GoogleGenAI({ apiKey, httpOptions: { timeout: timeoutMs } });
   }
 
   async generate(request: LlmRequest): Promise<LlmResult> {
@@ -102,6 +117,76 @@ export class GeminiProvider implements LlmProvider {
         response.promptFeedback?.blockReason ?? response.candidates?.[0]?.finishReason ?? 'empty';
       throw new LlmError('blocked', `no text (${String(reason)})`);
     }
-    return { text, usage: response.usageMetadata?.totalTokenCount ?? 0 };
+    return { text, usage: response.usageMetadata?.totalTokenCount ?? 0, model: this.model };
   }
+}
+
+/** How long a model that failed is skipped. A wrong model name is skipped longer. */
+export const REST_MS: Record<Exclude<LlmErrorKind, 'blocked'>, number> = {
+  busy: 2 * 60_000,
+  unavailable: 2 * 60_000,
+  auth: 30 * 60_000,
+};
+
+export interface NamedProvider {
+  name: string;
+  provider: LlmProvider;
+}
+
+/**
+ * Tries models in order. A model that is busy, down or slow is skipped for a
+ * while (`REST_MS`), so the next questions go straight to one that works.
+ * A refusal (`blocked`) is about the content and is not retried elsewhere.
+ */
+export class FallbackProvider implements LlmProvider {
+  private readonly restUntil = new Map<string, number>();
+
+  constructor(
+    private readonly providers: readonly NamedProvider[],
+    private readonly onFallback: (from: string, error: LlmError) => void = () => undefined,
+    private readonly now: () => number = Date.now,
+  ) {
+    if (providers.length === 0) throw new Error('FallbackProvider needs at least one model');
+  }
+
+  async generate(request: LlmRequest): Promise<LlmResult> {
+    const now = this.now();
+    const ready = this.providers.filter((entry) => (this.restUntil.get(entry.name) ?? 0) <= now);
+    // When every model is resting, try them all anyway rather than fail without asking.
+    const order = ready.length > 0 ? ready : this.providers;
+    let failure: LlmError | null = null;
+    for (const entry of order) {
+      try {
+        const result = await entry.provider.generate(request);
+        this.restUntil.delete(entry.name);
+        return { ...result, model: result.model ?? entry.name };
+      } catch (error) {
+        const llmError = classifyLlmError(error);
+        if (llmError.kind === 'blocked') throw llmError;
+        failure = llmError;
+        this.restUntil.set(entry.name, this.now() + REST_MS[llmError.kind]);
+        this.onFallback(entry.name, llmError);
+      }
+    }
+    throw failure ?? new LlmError('unavailable', 'no model answered');
+  }
+}
+
+/** Builds the chain from `GEMINI_MODEL`; every model but the last gets the short timeout. */
+export function geminiChain(
+  apiKey: string,
+  models: readonly string[],
+  onFallback?: (from: string, error: LlmError) => void,
+): FallbackProvider {
+  return new FallbackProvider(
+    models.map((model, index) => ({
+      name: model,
+      provider: new GeminiProvider(
+        apiKey,
+        model,
+        index === models.length - 1 ? LAST_MODEL_TIMEOUT_MS : MODEL_TIMEOUT_MS,
+      ),
+    })),
+    onFallback,
+  );
 }
