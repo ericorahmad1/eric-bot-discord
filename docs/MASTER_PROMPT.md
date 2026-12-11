@@ -22,7 +22,7 @@ Tambahkan/ubah fitur **`<deskripsi singkat>`** di repo **`<eric-bot | kazawa-bot
 
 ## Aturan tetap
 
-1. Stack: Node.js 24 LTS, TypeScript strict, pnpm, discord.js v14 (cek versi stabil terbaru), better-sqlite3 (WAL), lavalink-client, `@google/genai`, zod, pino, vitest.
+1. Stack: Node.js 24 LTS, TypeScript strict, pnpm, discord.js v14 (cek versi stabil terbaru), better-sqlite3 (WAL), `@discordjs/voice` + yt-dlp + ffmpeg (musik, tanpa Lavalink), `@google/genai`, zod, pino, vitest.
 2. Lapisan (SPEC §17.1): framework `src/core` (bersama, tanpa fitur), modul bersama `src/modules/*`, khusus bot hanya `src/index.ts`, `src/bot.config.ts`, dan `src/modules/streams` (Kazawa). Entry point hanya merangkai modul.
 3. Setiap fitur adalah modul mandiri dengan bentuk SPEC §17.2 dan didefinisikan lewat `defineModule`. Pisahkan command → service → repository.
 4. Patuhi batas impor SPEC §17.4; modul hanya memakai entry publik `@core`. Modul berkomunikasi lewat event bus, tidak saling mengimpor, dan tidak membaca tabel modul lain.
@@ -36,4 +36,4 @@ Tambahkan/ubah fitur **`<deskripsi singkat>`** di repo **`<eric-bot | kazawa-bot
 12. Git: branch per perubahan, Conventional Commits dengan scope = nama modul, satu PR per modul, versi `shared.lock` dinaikkan setiap kali kode bersama berubah. Claude tidak melakukan merge (SPEC §18).
 13. Repo publik (README/kode/komentar berbahasa Inggris, USER_GUIDE berbahasa Indonesia): tidak boleh ada token, guild ID, user ID, atau data pribadi di kode, test, maupun contoh.
 14. Setiap PR diakhiri dengan `pnpm check` lulus, README modul + `docs/USER_GUIDE.md` / `docs/OPERATIONS.md` diperbarui, dan langkah uji manual di server test sesuai QA SPEC §16.
-15. Jika versi library atau perilaku API Discord/Lavalink/Gemini/YouTube/Twitch berbeda dari SPEC, berhenti dan laporkan. Jangan menebak.
+15. Jika versi library atau perilaku API Discord/yt-dlp/Gemini/YouTube/Twitch berbeda dari SPEC, berhenti dan laporkan. Jangan menebak.

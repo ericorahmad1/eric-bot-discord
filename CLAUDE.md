@@ -33,7 +33,7 @@ SPEC §15; plan changes are recorded in SPEC §19.
 9. When the bot speaks in the first person, use `selfRef(ctx.botConfig.persona)` ("Hamba" in Eric Bot, "saya" by default), never a fixed "saya"; address the caller with `ctx.addressAs`. User-facing strings in Indonesian; code, comments, README in English; `docs/USER_GUIDE.md` in Indonesian.
 10. Changing `src/core`, shared modules, `templates/`, `eslint/` or the two scripts requires `pnpm shared:bump` and a "Shared" CHANGELOG entry.
 11. Git: branch per change, Conventional Commits with the module as scope, one module per PR. Never merge; the owner merges.
-12. If a library version or Discord/Lavalink/Gemini/YouTube/Twitch behaviour differs from SPEC, stop and report. Don't guess.
+12. If a library version or Discord/yt-dlp/Gemini/YouTube/Twitch behaviour differs from SPEC, stop and report. Don't guess.
 
 ## Testing
 

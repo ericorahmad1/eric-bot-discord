@@ -54,7 +54,7 @@ Dalam satu token bisa berjalan dua proses sekaligus: produksi di container Docke
 | Event & command | Semua guild **kecuali** `DEV_GUILD_ID` | **Hanya** `DEV_GUILD_ID` |
 | Registrasi slash command | Per-guild ke setiap guild aktif (kecuali dev) | Per-guild ke `DEV_GUILD_ID` |
 | File DB | Named volume Docker `bot-data` (`/app/data/<bot>.db`) | `./data/<bot>.dev.db` di folder proyek |
-| Lavalink | Container `lavalink` dari docker-compose repo bot (dipakai bersama prod & dev, port diekspos ke localhost) | Sama |
+| Musik (yt-dlp + ffmpeg) | Terpasang di image Docker | Terpasang di Windows (`winget install yt-dlp.yt-dlp Gyan.FFmpeg`) |
 | Job terjadwal (polling stream, reminder, backup) | Jalan | Jalan, tapi hanya untuk data guild dev |
 
 Filter guild dipasang di satu titik (event dispatcher di `core`), sehingga tidak ada listener yang bisa lolos dari filter ini.
@@ -238,6 +238,7 @@ CREATE TABLE guild_modules (
 -- Musik
 CREATE TABLE music_state (
   guild_id TEXT PRIMARY KEY, is_247 INTEGER NOT NULL DEFAULT 0,
+  home_channel_id TEXT,  -- channel /join (rumah 24/7); bot kembali ke sini setelah musik di channel lain
   voice_channel_id TEXT, text_channel_id TEXT,
   volume INTEGER NOT NULL DEFAULT 80,
   loop_mode TEXT NOT NULL DEFAULT 'off' CHECK (loop_mode IN ('off','track','queue')),
@@ -305,12 +306,15 @@ Migrasi bersifat forward-only dan dijalankan otomatis saat start, satu transaksi
 
 ## 10. Musik 24/7
 
-- Lavalink v4 (versi terbaru yang mendukung DAVE/E2EE voice; verifikasi sebelum fase musik) + plugin `youtube-source`; klien `lavalink-client`.
-- Setiap repo bot membawa container Lavalink di docker-compose-nya, dipakai bersama oleh proses produksi dan dev bot itu. Saat kedua bot berjalan di mesin yang sama, Kazawa boleh memakai Lavalink milik Eric (cukup atur `LAVALINK_HOST/PORT`) agar hemat RAM; diputuskan di Fase K1.
-- `/join` → `is_247=1`. Bot tetap di channel meski kosong. **Bisa dipakai tanpa musik** (tanpa Lavalink), dibuat pertama di E3 (rev 5.12).
-- Saat musik diputar, bot otomatis masuk ke voice channel (rev 5.12; detail dikonfirmasi di awal E3).
-- State player disinkronkan ke DB saat ada perubahan dan setiap 15 detik selama pemutaran. Saat start/reconnect: join ulang, lanjutkan `current_track` dari `position_ms`, lalu lanjutkan antrean. Jika channel sudah dihapus: `is_247=0` dan dicatat ke audit.
-- Fallback: jika YouTube gagal → `scsearch:` (SoundCloud) → embed error informatif.
+**Tanpa Lavalink** (rev 5.13). Bot memutar audio sendiri di prosesnya:
+
+- Voice: `@discordjs/voice` (≥ 0.19, membawa `@snazzah/davey` untuk enkripsi DAVE yang diwajibkan Discord sejak 1 Maret 2026). Diverifikasi 2026-12-11: tersambung ke voice di server test dari image Docker dengan DAVE v1.
+- Sumber: **yt-dlp** (open source, Unlicense) untuk YouTube, YouTube Music, dan SoundCloud; **ffmpeg** mengubah audio ke format Discord dan bisa mulai dari posisi tertentu (`-ss`) untuk melanjutkan lagu. yt-dlp memakai Node container sebagai JavaScript runtime (`--js-runtimes node`), jadi tidak perlu Deno. yt-dlp diperbarui otomatis.
+- `/play <judul atau link> [sumber]`: tanpa awalan = YouTube lalu SoundCloud bila tidak ketemu/gagal; awalan `sc ` = SoundCloud, `yt ` = YouTube, `ytm ` = YouTube Music; link dikenali otomatis. Opsi slash `sumber` (otomatis/youtube/soundcloud/youtube-music) untuk yang memilih dari menu. Lagu pertama butuh ±8 detik (diukur 2026-12-11), lagu berikutnya disiapkan selagi lagu sebelumnya diputar.
+- `/join [channel]` (level `mod`) → `is_247=1`, `home_channel_id`. Bot tetap di channel meski kosong, **tanpa perlu musik**, dan kembali setelah restart atau koneksi putus (dicoba ulang 10 dtk → 5 mnt). `/leave` (level `mod`) → `is_247=0`. Bot yang dipindah member menjadikan channel baru sebagai rumah; bot yang di-*disconnect* member dianggap `/leave`. Channel rumah dihapus → `is_247=0`.
+- Saat musik diputar, bot masuk ke **voice channel orang yang memutar**, lalu **kembali ke channel rumah 24/7** setelah musik selesai (dikonfirmasi owner).
+- State player disinkronkan ke DB saat ada perubahan dan setiap 15 detik selama pemutaran. Saat start/reconnect: join ulang, lanjutkan `current_track` dari `position_ms`, lalu lanjutkan antrean.
+- Bila YouTube meminta login ("Sign in to confirm you're not a bot"): perbarui yt-dlp → PO token provider → cookies dari **akun Google cadangan** (bukan akun utama). Bot berjalan di koneksi rumah, yang lebih jarang kena blokir daripada VPS.
 - ⚠️ Memutar dari YouTube melanggar ToS YouTube. Risikonya rendah untuk server privat/komunitas kecil.
 
 ---
@@ -346,14 +350,14 @@ MONITOR_CHANNEL_ID=              # opsional: error fatal dikirim ke sini
 
 | Variabel | Modul | Didapat dari | Fase |
 |---|---|---|---|
-| `LAVALINK_HOST`, `LAVALINK_PORT`, `LAVALINK_PASSWORD` | `music` | Dibuat sendiri (password acak, sama dengan `infra/lavalink/application.yml`) | E3 |
+| `YTDLP_PATH`, `FFMPEG_PATH` (opsional) | `music` | Lokasi program bila tidak ada di PATH; bawaan `yt-dlp` dan `ffmpeg` | E3 |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | `ai` | Google AI Studio (paid tier untuk Eric, lihat §11) | E4 |
 | `WEBHOOK_SIGNING_SECRET` | `webhooks` | Dibuat sendiri; dipakai menandatangani (HMAC-SHA256) setiap request keluar agar n8n bisa memverifikasi pengirimnya. URL tujuan disimpan di settings modul lewat `/setup`, ditampilkan tersamar. | E5 |
 | `YOUTUBE_API_KEY` | `streams` | Google Cloud Console (YouTube Data API v3) | K2 |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | `streams` | dev.twitch.tv (app access token, client credentials) | K2 |
 
 Aturan:
-- **Env modul yang kosong tidak menggagalkan bot.** Modul tersebut tidak dimuat; log mencatat peringatan, dan `/status` menampilkan "music: nonaktif (LAVALINK_PASSWORD belum diisi)". Jadi bot bisa dijalankan sejak E1 dengan token Discord saja, dan kontributor tidak perlu punya semua key.
+- **Env modul yang kosong tidak menggagalkan bot.** Modul tersebut tidak dimuat; log mencatat peringatan, dan `/status` menampilkan "ai: nonaktif (GEMINI_API_KEY belum diisi)". Jadi bot bisa dijalankan sejak E1 dengan token Discord saja, dan kontributor tidak perlu punya semua key.
 - Env yang **terisi tetapi tidak valid** tetap menggagalkan start, supaya salah ketik tidak diam-diam mematikan fitur.
 - Secret tidak pernah ditulis ke log, embed, atau pesan error. Logger menyamarkan field yang dikenal sebagai secret.
 - Integrasi pihak ketiga baru = modul baru dengan skema env-nya sendiri, ditambah satu baris di tabel ini.
@@ -373,8 +377,7 @@ eric-bot/
 ├── package.json             # scripts: dev, build, start, lint, typecheck, test, check, new:module
 ├── tsconfig.json  eslint.config.js  vitest.config.ts
 ├── shared.lock              # versi + hash kode bersama (§17.5)
-├── Dockerfile  docker-compose.yml          # bot + lavalink
-├── infra/lavalink/application.yml
+├── Dockerfile  docker-compose.yml          # bot (+ ffmpeg & yt-dlp di image)
 ├── .github/  workflows/ci.yml  ISSUE_TEMPLATE/  pull_request_template.md  dependabot.yml
 ├── docs/
 │   ├── SPEC.md  MASTER_PROMPT.md           # rencana induk kedua bot (hanya di eric-bot; kazawa-bot menautkannya)
@@ -410,14 +413,14 @@ eric-bot/
 ## 14. Operasional
 
 - Logger pino; error boundary per command/event; `unhandledRejection` → log → exit → restart oleh Docker.
-- Graceful shutdown: simpan state musik → putus Lavalink → `client.destroy()` → `db.close()`.
+- Graceful shutdown: simpan state musik → keluar dari voice (24/7 tetap tercatat) → `client.destroy()` → `db.close()`.
 ### 14.1 Menjalankan di PC lokal (saat ini)
 Prasyarat: Docker Desktop (backend WSL2), Node 24 + pnpm (hanya untuk dev), Git.
 
 | Tujuan | Perintah |
 |---|---|
-| "Produksi" (selalu jalan) | Di folder repo bot: `docker compose up -d --build` → `bot` + `lavalink` |
-| Dev fitur baru | Di folder repo bot: `pnpm dev` (memakai Lavalink dari container) |
+| "Produksi" (selalu jalan) | Di folder repo bot: `docker compose up -d --build` → `bot` |
+| Dev fitur baru | Di folder repo bot: `pnpm dev` (musik butuh yt-dlp & ffmpeg di Windows) |
 | Log | `docker compose logs -f bot` |
 | Update setelah merge | `git pull` lalu `docker compose up -d --build bot` |
 
@@ -426,7 +429,7 @@ Catatan khusus Windows + Docker:
 - Folder backup di-bind ke `./backups` di host agar mudah disalin. Aman, karena backup hanya menulis file sekali via `db.backup()`.
 - `node_modules` **tidak** dibagi antara host dan container. `better-sqlite3` dikompilasi terpisah untuk Windows (dev) dan Linux (image).
 - `restart: unless-stopped` + Docker Desktop "Start when you sign in" supaya bot hidup kembali setelah PC restart.
-- Batasi memori WSL2 di `.wslconfig` (mis. 4 GB); Lavalink `-Xmx512m`.
+- Batasi memori WSL2 di `.wslconfig` (mis. 4 GB).
 
 **Konsekuensi selama berjalan di PC:** bot offline saat PC mati atau sleep. Untuk itu:
 - Matikan sleep otomatis jika ingin 24/7, atau terima downtime.
@@ -438,7 +441,7 @@ Catatan khusus Windows + Docker:
 `docker-compose.yml` yang sama. Langkahnya: salin `.env`, ekspor volume `bot-data` (atau pulihkan dari `./backups`), lalu `docker compose up -d --build` di VPS dan matikan stack di PC. Rekomendasi spesifikasi: 2 vCPU / 2 GB RAM. Langkah detail ditulis di `docs/OPERATIONS.md` saat VPS tersedia.
 
 ### 14.3 Pemeliharaan
-Update image Lavalink + `youtube-source` minimal sebulan sekali, diuji di server test terlebih dahulu.
+yt-dlp diperbarui otomatis oleh bot. Bila musik berhenti berfungsi: cek log, perbarui image (`docker compose up -d --build`), uji di server test.
 
 ---
 
@@ -450,11 +453,11 @@ Update image Lavalink + `youtube-source` minimal sebulan sekali, diuji di server
 |---|---|---|---|
 | **E1. Foundation** | eric-bot | Repo + file komunitas (README, CONTRIBUTING, LICENSE, SECURITY, template issue/PR, Dependabot, CLAUDE.md), TS/lint (batas impor)/vitest, CI, env zod, logger, DB + migrator per modul, `defineModule`/registry/event bus, `bot.config.ts`, dispatcher + filter mode dev, CommandContext/router/parser, sync command per-guild, level akses, modul `core` (`/ping` `/menu` `/help` `/status` `/setup` dasar), auto-leave, graceful shutdown, backup, `shared.lock` + cek CI, template + `pnpm new:module`, Dockerfile + docker-compose | Bot online di server test; `!help` = `/help`; proses prod tidak merespons di server test (QA #1); unit test router/parser/akses/migrator lulus; modul contoh hasil `new:module` lulus `pnpm check`; impor terlarang ditolak lint |
 | **E2. Manajemen & Moderasi** | eric-bot | `moderation`, `management`, `audit`, `welcome`, `reactionroles` | QA #5, #7 |
-| **E3. Musik 24/7** | eric-bot | Lavalink, semua command musik, DJ/vote-skip, restore antrean | QA #2, #3 |
+| **E3. Musik 24/7** | eric-bot | E3a: `/join` `/leave` 24/7 tanpa musik. E3b: yt-dlp + ffmpeg, `/play` (sumber otomatis/`sc`/`yt`/`ytm`), antrean, tombol player, pindah ke channel pemutar lalu kembali ke rumah. E3c: DJ/vote-skip, restore antrean | QA #2, #3 |
 | **E4. AI** | eric-bot | Gemini, semua mode memori (diuji juga `stateless`/`short` lewat config), kuota, `/ask` `/summary` `/forget` | QA #4 (bagian Eric), #6 |
 | **E5. Komunitas & Personal** | eric-bot | `tickets`, `tempvoice`, `codehelper`, `voicetracker`, `reminders`, `webhooks` | Modul bisa di-toggle & berfungsi |
 | **E6. Hardening Eric** | eric-bot | OPERATIONS & USER_GUIDE lengkap, uji 24 jam di Docker lokal, uji restart PC | Berjalan 24 jam tanpa intervensi, pulih otomatis setelah PC restart (QA #10, #11) |
-| **K1. Bootstrap Kazawa** | kazawa-bot | Repo baru dari kode bersama, `scripts/sync-shared.ts`, `bot.config.ts` Kazawa, README & USER_GUIDE Kazawa, keputusan berbagi Lavalink (§10) | Kazawa online di server test dengan semua modul bersama; `shared.lock` kedua repo sama; QA #4 (bagian Kazawa) |
+| **K1. Bootstrap Kazawa** | kazawa-bot | Repo baru dari kode bersama, `scripts/sync-shared.ts`, `bot.config.ts` Kazawa, README & USER_GUIDE Kazawa | Kazawa online di server test dengan semua modul bersama; `shared.lock` kedua repo sama; QA #4 (bagian Kazawa) |
 | **K2. Streaming** | kazawa-bot | Modul `streams`: notifikasi live & upload, role "Sedang Live", jadwal stream + Discord Scheduled Event | QA #8, #9 |
 | **K3. Hardening Kazawa** | kazawa-bot | Uji 24 jam kedua bot bersamaan di Docker lokal | Kedua bot stabil berdampingan |
 | **V. Migrasi VPS** *(saat VPS tersedia)* | keduanya | Pindahkan stack & data sesuai §14.2 | Bot berjalan di VPS; stack di PC dimatikan |
@@ -653,5 +656,6 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5.10 | 2026-12-11 | E2 welcome: diatur lewat `/welcome lihat/channel/pesan/perpisahan/dm/autorole/tes` (seperti `/audit`, bukan wizard `/setup`). Sambutan berupa embed + foto profil, hanya member baru yang di-ping; pesan perpisahan aktif bawaan, **tidak dikirim untuk member yang di-ban** (kick tetap dikirim); DM member baru mati bawaan; variabel `{user}` `{nama}` `{server}` `{jumlah}`; auto-role **1 role** (lebih dari satu menyusul), tidak untuk akun bot, tidak boleh role berizin pengelola, menunggu Membership Screening. Pengaturan di `guild_modules.settings_json`, channel di `guild_configs.welcome_channel_id`; tanpa tabel baru. | Dikonfirmasi owner (termasuk `/welcome` mengikuti pola `/audit` dan lewati perpisahan saat ban) |
 | 5.11 | 2026-12-11 | E2 reactionroles: panel embed + maks. 25 tombol, beberapa panel per server (nomor per server); klik = ambil, klik lagi = lepas, balasan hanya terlihat member; mode **bebas** / **pilih satu** (memilih role melepas role lain di panel yang sama); perintah admin `/rolepanel buat/tambah/hapus-role/hapus/lihat` (nama sementara, bisa diganti owner); pengaman sama dengan auto-role welcome. Tabel `reactionroles_panels` + `reactionroles_buttons` menggantikan `reaction_roles` di §9. | Dikonfirmasi owner |
 | 5.12 | 2026-12-11 | **Voice 24/7 tanpa musik:** `/join` bisa membuat bot diam di voice channel tanpa Lavalink, dan dikerjakan pertama di E3 sebelum bagian musik. Saat musik dijalankan, bot otomatis masuk ke voice channel. | Permintaan owner |
+| 5.13 | 2026-12-11 | **Musik tanpa Lavalink:** `@discordjs/voice` (DAVE) + **yt-dlp** + **ffmpeg** di dalam proses bot (owner tidak ingin RAM tambahan Lavalink; yt-dlp dipilih owner karena open source). Sumber YouTube → SoundCloud, plus YouTube Music; awalan `sc`/`yt`/`ytm` di `/play`. Musik masuk ke channel pemutar lalu kembali ke rumah 24/7. `/join` & `/leave` level `mod`; `music_state.home_channel_id` baru. E3 dipecah E3a/E3b/E3c. Env Lavalink dihapus; `YTDLP_PATH`/`FFMPEG_PATH` opsional. | Dikonfirmasi owner |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.

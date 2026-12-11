@@ -24,7 +24,7 @@ services:
         max-size: 10m
         max-file: '3'
 
-  # lavalink: added in phase E3 (music).
+  # Music needs no extra container: ffmpeg and yt-dlp go into the bot image (E3b).
 
 volumes:
   bot-data:

@@ -5,6 +5,13 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.7.0)
+- New module **music** (🎵 Musik), phase E3a: `/join [channel]` keeps the bot in a voice channel 24/7 without music (rejoins after restarts and dropped connections), `/leave`; `@discordjs/voice` 0.19 with DAVE voice encryption; table `music_state`. Invite permissions: `1494954273942` (adds Speak, Use Voice Activity).
+- Music plan (SPEC rev 5.13): no Lavalink; yt-dlp + ffmpeg inside the bot from E3b.
+
+### Eric Bot
+- Registers the music module.
+
 ### Shared (v0.6.0)
 - New module **reactionroles** (🏷️ Panel Role): button panels for self-assigned roles; modes `multi` ("bebas") and `single` ("pilih satu"); `/rolepanel buat|tambah|hapus-role|hapus|lihat`; panels are redrawn or reposted on change, cleaned up when a role or channel is deleted; tables `reactionroles_panels`, `reactionroles_buttons`. Invite permissions unchanged.
 
