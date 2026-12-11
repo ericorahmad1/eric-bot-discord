@@ -89,9 +89,10 @@ Batasan:
 - Role yang diberikan harus **di bawah role bot** (Server Settings → Roles).
 - `/channel unlock` hanya membuka channel yang dikunci lewat bot, supaya
   channel yang memang read-only (misalnya pengumuman) tidak ikut terbuka.
-- Ping `@everyone` atau role yang tidak bisa di-mention butuh izin bot
-  **Mention Everyone**. Tanpa itu, bot hanya bisa ping role yang mengaktifkan
-  "Allow anyone to @mention this role".
+- `/announce` bisa ping `@everyone` dan role apa pun, karena bot meminta izin
+  **Mention Everyone** saat diundang. Kalau izin itu dicabut dari role bot,
+  bot hanya bisa ping role yang mengaktifkan "Allow anyone to @mention this
+  role", dan akan memberi tahu bila izinnya kurang.
 
 ## Audit log (admin)
 

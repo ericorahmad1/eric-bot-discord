@@ -22,6 +22,8 @@ export default defineModule({
     PermissionFlagsBits.CreatePublicThreads,
     PermissionFlagsBits.CreatePrivateThreads,
     PermissionFlagsBits.Connect,
+    // /announce may ping @everyone or roles that are not mentionable.
+    PermissionFlagsBits.MentionEveryone,
   ],
   migrations,
   commands: [roleCommand, channelCommand, slowmodeCommand, announceCommand],

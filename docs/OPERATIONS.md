@@ -40,12 +40,11 @@ https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.
 ```
 
 `PERMISSIONS` with the moderation, management and audit modules:
-`1494918491286` (View Channels, Send Messages, Embed Links, Attach Files, Read
+`1494918622358` (View Channels, Send Messages, Embed Links, Attach Files, Read
 Message History, Use External Emojis, Moderate Members, Kick Members, Ban
 Members, Manage Messages, View Audit Log, Manage Roles, Manage Channels, Manage
 Threads, Send Messages in Threads, Create Public Threads, Create Private
-Threads, Connect). Mention Everyone is optional (only for `/announce` pings of
-`@everyone` or non-mentionable roles). Later
+Threads, Connect, Mention Everyone). Later
 phases need more; `/status` lists missing permissions, and each phase updates
 this number. Re-opening the invite link on a server the bot is already in just
 updates its permissions.
@@ -102,9 +101,16 @@ memory=4GB
 ## 7. Updating
 
 ```bash
+git checkout main
 git pull
 docker compose up -d --build
+docker compose logs --tail 30 bot
 ```
+
+Check the logs for `connected to Discord` and one `guild ready` line per
+server. If the release changed the invite permissions (CHANGELOG / the
+`invite URL` log line), open that URL once per server to update the bot's
+permissions, then run `/status` in Discord: no module should show ⚠️.
 
 Rollback: `git checkout v0.<n>.0 && docker compose up -d --build`. If the
 release you roll back from added a migration, restore the pre-migration

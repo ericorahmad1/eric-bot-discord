@@ -151,7 +151,7 @@ Partials: `Message`, `Channel`, `Reaction`, `GuildMember`.
 | Modul | Permission |
 |---|---|
 | core | View Channels, Send Messages, Embed Links, Read Message History, Use External Emojis, Attach Files |
-| moderation / management | Moderate Members, Kick Members, Ban Members, Manage Messages, Manage Roles, Manage Channels |
+| moderation / management | Moderate Members, Kick Members, Ban Members, Manage Messages, Manage Roles, Manage Channels, Mention Everyone (`/announce` ping @everyone) |
 | audit | View Audit Log |
 | music | Connect, Speak, Use Voice Activity |
 | streams | Manage Roles (role live), Create Events + Manage Events (jadwal), Mention Everyone (hanya jika ping role tidak bisa di-mention) |
@@ -647,5 +647,6 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5.6 | 2026-12-10 | `persona.selfReference`: Eric menyebut dirinya "Hamba" (Kazawa tetap "saya"). Semua kalimat orang pertama di kode bersama memakai `selfRef()`, tidak boleh "saya" tertulis langsung. | Permintaan owner |
 | 5.7 | 2026-12-10 | E2 audit: channel audit diatur lewat `/audit channel` (bukan wizard `/setup`), plus `/audit lihat`, `/audit isi`, `/audit cari`. Kebijakan per bot di `BotConfig.audit` (Eric: isi pesan disimpan, 180 hari; dikonfirmasi owner). Isi pesan hanya tersedia untuk pesan yang ada di cache bot sejak start terakhir. Tindakan bot (ban/kick/purge) dicatat sekali, lewat event moderasi. | Detail implementasi; tidak mengubah lingkup |
 | 5.8 | 2026-12-11 | E2 manajemen: `/role add/remove` level `admin`, role berizin pengelola hanya bisa diberikan pemilik server/owner bot; `/channel lock/unlock` dan `/slowmode` level `mod`; lock menyimpan izin sebelumnya (`management_channel_locks`) dan unlock mengembalikannya persis, channel yang tidak dikunci lewat bot tidak dibuka; `/announce` slash-only (embed, `\n` = baris baru, ping opsional). Mention Everyone tidak diminta secara default. | Detail implementasi; tidak mengubah lingkup |
+| 5.9 | 2026-12-11 | Modul manajemen meminta izin **Mention Everyone**, sehingga `/announce` bisa ping `@everyone` dan role yang tidak bisa di-mention (menggantikan catatan 5.8). Angka izin undangan Eric: `1494918622358`. | Dikonfirmasi owner |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.

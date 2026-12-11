@@ -33,8 +33,8 @@ Prefix forms: `!role add @user @role`, `!channel lock #channel alasan`,
 - Discord only lets a bot deny permissions it has itself, so the module asks
   for Send Messages in Threads, Create Public/Private Threads and Connect.
 - `/announce` pings only the chosen role. `@everyone` and roles that are not
-  mentionable need the bot's **Mention Everyone** permission, which is not
-  requested by default; the command explains this when it is missing.
+  mentionable need the bot's **Mention Everyone** permission, which the module
+  requests; if a server removes it, the command explains what is missing.
 
 ## Events (for the audit module)
 
