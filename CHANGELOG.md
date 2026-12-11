@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.9.0)
+- **music** phase E3c: the music continues after a restart. The playing track, queue, loop mode and channels are saved on every change, the position every 15 s and on shutdown; on start the bot rejoins the music channel and continues from the saved position, unless the channel is gone or empty. New table `music_queue` (migration 0002). DJ role / vote-skip moves to Kazawa's K1 (SPEC rev 5.15).
+
 ### Shared (v0.8.0)
 - **music** phase E3b, the player: `/play` (YouTube → SoundCloud, prefixes `yt`/`sc`/`ytm`, slash option `sumber`, YouTube/YouTube Music/SoundCloud links and playlists), `/skip`, `/stop`, `/pause`, `/resume`, `/queue`, `/nowplaying`, `/volume`, `/loop`, `/shuffle`, `/remove`, player buttons ⏯️⏭️⏹️🔁. yt-dlp finds the audio (YouTube is downloaded by yt-dlp and piped into ffmpeg; SoundCloud HLS is read by ffmpeg), ffmpeg encodes Ogg/Opus. The next track is prepared while one plays; a cut-off track resumes once. The bot plays in the caller's channel and returns to its 24/7 channel (or leaves) 2 minutes after the queue ends; stops after 2 minutes with nobody listening. Daily `yt-dlp -U` job. Optional env `YTDLP_PATH`, `FFMPEG_PATH`. No new table (volume uses `music_state.volume`); invite permissions unchanged.
 - Core: `BotConfig.music` (`maxQueue`, `maxPerUser`, `maxTrackMinutes`, `playlistLimit`; defaults 100/20/180/50).

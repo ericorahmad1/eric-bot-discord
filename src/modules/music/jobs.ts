@@ -9,4 +9,11 @@ export const updateYtDlp = defineJob({
   run: (ctx) => musicFor(ctx).ytdlp.update(),
 });
 
-export const jobs = [updateYtDlp];
+/** Remembers how far each track got, so a crash loses at most 15 seconds (SPEC §10). */
+export const savePositions = defineJob({
+  name: 'music-save-position',
+  intervalMs: 15_000,
+  run: (ctx) => musicFor(ctx).savePositions(),
+});
+
+export const jobs = [updateYtDlp, savePositions];

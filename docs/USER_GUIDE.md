@@ -236,6 +236,10 @@ Aturan:
 - Kalau semua orang keluar dari voice channel, musik berhenti setelah **2 menit**.
 - Kalau ada lagu yang tidak bisa diputar (dihapus, privat), bot memberi tahu
   dan lanjut ke lagu berikutnya.
+- Kalau bot **restart** (misalnya di-update atau PC menyala ulang) saat musik
+  diputar, bot masuk lagi ke voice channel yang sama dan **melanjutkan lagu
+  dari posisi terakhir**, lalu antreannya. Ini hanya terjadi kalau masih ada
+  orang di voice channel itu.
 
 ## Voice 24 jam (owner, admin, mod)
 

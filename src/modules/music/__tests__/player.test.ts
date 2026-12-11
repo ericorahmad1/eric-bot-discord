@@ -169,6 +169,8 @@ function setup() {
     now: () => now,
     release: vi.fn(),
     forget: vi.fn(),
+    save: vi.fn(),
+    clear: vi.fn(),
   };
   const player = new GuildPlayer(host, TEST_GUILD_ID, 80);
   player.textChannelId = TEXT;
@@ -428,6 +430,74 @@ describe('GuildPlayer', () => {
     vi.advanceTimersByTime(1);
     expect(s.host.release).toHaveBeenCalled();
     expect(s.texts().some((t) => t.includes('Tidak ada yang mendengarkan'))).toBe(true);
+  });
+
+  it('saves on every change and clears when the queue is done', async () => {
+    const s = setup();
+    s.player.enqueue([item('a'), item('b')]);
+    await settle();
+    const saves = s.host.save.mock.calls.length;
+    expect(saves).toBeGreaterThan(0);
+    s.player.enqueue([item('c')]);
+    s.player.shuffle();
+    s.player.removeAt(1);
+    s.player.setLoop('queue');
+    expect(s.host.save.mock.calls.length).toBe(saves + 4);
+    s.player.setLoop('off');
+    s.player.skip();
+    await settle();
+    s.audio.end();
+    await settle();
+    expect(s.host.clear).toHaveBeenCalledWith(TEST_GUILD_ID);
+  });
+
+  it('takes a snapshot with the position and the waiting tracks', async () => {
+    const s = setup();
+    s.player.enqueue([item('a'), item('b')]);
+    await settle();
+    s.player.setLoop('queue');
+    s.resource()!.playbackDuration = 42_000;
+    expect(s.player.snapshot()).toEqual({
+      voiceChannelId: HERE,
+      textChannelId: TEXT,
+      loop: 'queue',
+      current: { track: item('a').track, requesterId: 'u1' },
+      positionMs: 42_000,
+      queue: [{ track: item('b').track, requesterId: 'u1' }],
+    });
+  });
+
+  it('restores: continues the track from the saved spot with a fresh link', async () => {
+    const s = setup();
+    s.answer('a');
+    s.player.restore({
+      voiceChannelId: HERE,
+      textChannelId: TEXT,
+      loop: 'track',
+      current: { track: item('a').track, requesterId: 'u2' },
+      positionMs: 75_000,
+      queue: [{ track: item('b').track, requesterId: 'u1' }],
+    });
+    await settle();
+    expect(s.lookups[0]).toBe('https://www.youtube.com/watch?v=a');
+    const args = s.spawned[0]!.args;
+    expect(args[args.indexOf('-ss') + 1]).toBe('75.000');
+    expect(s.player.queue.loop).toBe('track');
+    expect(s.player.queue.items.map((i) => i.track.title)).toEqual(['Song b']);
+    expect(s.texts()[0]).toContain('melanjutkan musik');
+    expect((s.sent[1] as { components?: unknown[] }).components).toHaveLength(1);
+  });
+
+  it('a lost connection clears the saved music', async () => {
+    const s = setup();
+    s.player.enqueue([item('a')]);
+    await settle();
+    s.player.destroy('disconnected');
+    expect(s.host.clear).toHaveBeenCalledWith(TEST_GUILD_ID);
+    s.host.clear.mockClear();
+    const t = setup();
+    t.player.destroy('shutdown');
+    expect(t.host.clear).not.toHaveBeenCalled();
   });
 
   it('cycles the loop mode', () => {

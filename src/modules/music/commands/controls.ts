@@ -175,7 +175,7 @@ export const shuffleCommand = defineCommand({
         await fail(ctx, 'Perlu minimal 2 lagu di antrean untuk diacak.');
         return;
       }
-      player.queue.shuffle();
+      player.shuffle();
       await say(ctx, `🔀 ${player.queue.items.length} lagu di antrean sudah diacak.`);
     }),
 });
@@ -194,7 +194,7 @@ export const removeCommand = defineCommand({
   ],
   execute: (ctx) =>
     withControl(ctx, async (player) => {
-      const removed = player.queue.remove(ctx.options.getInteger('nomor', true));
+      const removed = player.removeAt(ctx.options.getInteger('nomor', true));
       if (!removed) {
         await fail(ctx, `Nomor itu tidak ada. Antrean berisi ${player.queue.items.length} lagu.`);
         return;

@@ -1,6 +1,8 @@
 import type { Db } from '#core';
+import { z } from 'zod';
+import type { LoopMode, Track } from './track.js';
 
-/** The 24/7 part of a guild's music state. Playback columns are used from phase E3b on. */
+/** The 24/7 part of a guild's music state. */
 export interface StayState {
   guildId: string;
   /** Stay in the home channel around the clock. */
@@ -26,6 +28,51 @@ const toState = (row: StateRow): StayState => ({
 });
 
 export const DEFAULT_VOLUME = 80;
+
+/** A track with who asked for it, as stored. */
+export interface SavedItem {
+  track: Track;
+  requesterId: string;
+}
+
+/** What is needed to pick the music up again after a restart. */
+export interface PlayerSnapshot {
+  voiceChannelId: string;
+  textChannelId: string | null;
+  loop: LoopMode;
+  current: SavedItem;
+  positionMs: number;
+  queue: SavedItem[];
+}
+
+const trackSchema = z.object({
+  title: z.string(),
+  url: z.string().regex(/^https?:\/\//),
+  source: z.enum(['youtube', 'soundcloud', 'youtube-music']),
+  durationMs: z.number().nullable(),
+  author: z.string().nullable(),
+  thumbnail: z.string().nullable(),
+  live: z.boolean(),
+});
+
+const savedItemSchema = z.object({ track: trackSchema, requesterId: z.string() });
+
+function parseJson<T>(schema: z.ZodType<T>, text: string): T | null {
+  try {
+    const parsed = schema.safeParse(JSON.parse(text));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+interface PlaybackRow {
+  voice_channel_id: string | null;
+  text_channel_id: string | null;
+  loop_mode: LoopMode;
+  current_track: string | null;
+  position_ms: number;
+}
 
 /** All SQL of the music module. */
 export class MusicRepository {
@@ -84,6 +131,104 @@ export class MusicRepository {
          ON CONFLICT (guild_id) DO UPDATE SET volume = excluded.volume, updated_at = excluded.updated_at`,
       )
       .run(guildId, volume, now);
+  }
+
+  /** Saves the playing track, its position and the whole queue. */
+  savePlayer(guildId: string, snapshot: PlayerSnapshot, now: number): void {
+    const save = this.db.transaction(() => {
+      this.db
+        .prepare(
+          `INSERT INTO music_state
+             (guild_id, voice_channel_id, text_channel_id, loop_mode, current_track, position_ms, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (guild_id) DO UPDATE SET
+             voice_channel_id = excluded.voice_channel_id,
+             text_channel_id = COALESCE(excluded.text_channel_id, music_state.text_channel_id),
+             loop_mode = excluded.loop_mode,
+             current_track = excluded.current_track,
+             position_ms = excluded.position_ms,
+             updated_at = excluded.updated_at`,
+        )
+        .run(
+          guildId,
+          snapshot.voiceChannelId,
+          snapshot.textChannelId,
+          snapshot.loop,
+          JSON.stringify(snapshot.current),
+          Math.max(0, Math.round(snapshot.positionMs)),
+          now,
+        );
+      this.db.prepare('DELETE FROM music_queue WHERE guild_id = ?').run(guildId);
+      const insert = this.db.prepare(
+        'INSERT INTO music_queue (guild_id, position, track, requester_id, added_at) VALUES (?, ?, ?, ?, ?)',
+      );
+      snapshot.queue.forEach((item, position) => {
+        insert.run(guildId, position, JSON.stringify(item.track), item.requesterId, now);
+      });
+    });
+    save();
+  }
+
+  /** Cheap update while a track plays (every 15 seconds). */
+  savePosition(guildId: string, positionMs: number, now: number): void {
+    this.db
+      .prepare(
+        'UPDATE music_state SET position_ms = ?, updated_at = ? WHERE guild_id = ? AND current_track IS NOT NULL',
+      )
+      .run(Math.max(0, Math.round(positionMs)), now, guildId);
+  }
+
+  /** The saved player, or null when nothing was playing (or the data is unreadable). */
+  loadPlayer(guildId: string): PlayerSnapshot | null {
+    const row = this.db
+      .prepare<[string], PlaybackRow>(
+        'SELECT voice_channel_id, text_channel_id, loop_mode, current_track, position_ms FROM music_state WHERE guild_id = ?',
+      )
+      .get(guildId);
+    if (!row?.current_track || !row.voice_channel_id) return null;
+    const current = parseJson(savedItemSchema, row.current_track);
+    if (!current) return null;
+    const queue = this.db
+      .prepare<[string], { track: string; requester_id: string }>(
+        'SELECT track, requester_id FROM music_queue WHERE guild_id = ? ORDER BY position',
+      )
+      .all(guildId)
+      .flatMap((r) => {
+        const track = parseJson(trackSchema, r.track);
+        return track ? [{ track, requesterId: r.requester_id }] : [];
+      });
+    return {
+      voiceChannelId: row.voice_channel_id,
+      textChannelId: row.text_channel_id,
+      loop: row.loop_mode,
+      current,
+      positionMs: row.position_ms,
+      queue,
+    };
+  }
+
+  /** Guilds that were playing music when the bot stopped. */
+  savedPlayers(): string[] {
+    return this.db
+      .prepare<[], { guild_id: string }>(
+        'SELECT guild_id FROM music_state WHERE current_track IS NOT NULL',
+      )
+      .all()
+      .map((row) => row.guild_id);
+  }
+
+  /** The music is over: nothing to pick up after a restart. */
+  clearPlayer(guildId: string, now: number): void {
+    const clear = this.db.transaction(() => {
+      this.db
+        .prepare(
+          `UPDATE music_state SET current_track = NULL, position_ms = 0, voice_channel_id = NULL,
+             loop_mode = 'off', updated_at = ? WHERE guild_id = ?`,
+        )
+        .run(now, guildId);
+      this.db.prepare('DELETE FROM music_queue WHERE guild_id = ?').run(guildId);
+    });
+    clear();
   }
 
   /** Stops 24/7 and returns whether it was on. */

@@ -4,11 +4,15 @@ import { MusicRepository } from './repository.js';
 import { musicFor } from './service.js';
 import { voiceFor } from './voice.js';
 
-/** After a (re)start, go back to every 24/7 channel this process serves. */
+/**
+ * After a (re)start: continue the music that was playing, then go back to
+ * every other 24/7 channel this process serves.
+ */
 const ready = defineEvent('clientReady', async (ctx) => {
+  const resumed = await musicFor(ctx).restoreAll();
   const voice = voiceFor(ctx);
   for (const state of new MusicRepository(ctx.db).stayingGuilds()) {
-    await voice.returnHome(state.guildId);
+    if (!resumed.has(state.guildId)) await voice.returnHome(state.guildId);
   }
 });
 

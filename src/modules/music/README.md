@@ -1,9 +1,9 @@
 # music (🎵 Musik)
 
-Plays music from YouTube, YouTube Music and SoundCloud, and keeps the bot in a
-voice channel around the clock. Phases E3a (24/7) and E3b (player) are done;
-DJ role / vote-skip and restoring the queue after a restart follow in E3c.
-See SPEC §10.
+Plays music from YouTube, YouTube Music and SoundCloud, keeps the bot in a
+voice channel around the clock, and picks the music up again after a restart.
+Phases E3a (24/7), E3b (player) and E3c (restore) are done; DJ role /
+vote-skip comes with Kazawa Bot (K1). See SPEC §10.
 
 ## Commands
 
@@ -64,6 +64,20 @@ links ≤ 50 tracks. Live streams are refused.
 Measured in Docker (2026-12-11): first track ≈ 8 s lookup + ≈ 3 s to sound
 (SoundCloud ≈ 6 s + 1 s); later tracks start in ≈ 3 s thanks to prefetching.
 
+## After a restart (`repository.ts`, `service.ts`)
+
+- The playing track, the queue, the loop mode and the channels are saved on
+  every change; the position every 15 s (`music-save-position` job) and on
+  shutdown. A crash loses at most 15 s.
+- On `clientReady` each guild that was playing (and that this process serves)
+  is resumed: the bot rejoins the music channel, fetches a fresh audio link
+  and continues from the saved position, then the queue. Those guilds skip the
+  24/7 return; the bot goes home after the music as usual.
+- Not resumed (and forgotten) when the channel is gone or nobody is in it;
+  the bot then goes to its 24/7 channel. The saved music is also forgotten
+  when the queue ends, on `/stop`, `/leave`, or when a member disconnects the
+  bot.
+
 ## 24/7 behaviour (`voice.ts`, `events.ts`)
 
 - The home channel is stored in `music_state` (`is_247`, `home_channel_id`).
@@ -87,10 +101,11 @@ Discord's voice encryption (DAVE), required since March 2026.
 
 | Event / job        | What happens                                                         |
 | ------------------ | -------------------------------------------------------------------- |
-| `clientReady`      | Rejoin 24/7 channels                                                 |
+| `clientReady`      | Resume saved music, then rejoin the other 24/7 channels              |
 | `voiceStateUpdate` | Bot moved/disconnected by a member; nobody left listening → timer    |
 | `channelDelete`    | Home channel deleted → 24/7 off                                      |
 | `ytdlp-update`     | `yt-dlp -U` at start and every 24 h (logs the new version)           |
+| `music-save-position` | Every 15 s: save the position of each playing track               |
 
 ## Environment
 
@@ -107,7 +122,8 @@ SPEC §10 for the steps (update, PO token, spare-account cookies).
 
 | Table         | Description                                                           |
 | ------------- | --------------------------------------------------------------------- |
-| `music_state` | Per guild: 24/7 flag, home channel, volume (player restore from E3c)  |
+| `music_state` | Per guild: 24/7 flag, home channel, volume; music channel, loop mode, playing track (JSON) and position for restore |
+| `music_queue` | The waiting tracks in order (track JSON, requester)                   |
 
 ## Permissions
 
