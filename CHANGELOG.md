@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.13.0)
+- New module **voicetracker** (🎙️ Waktu Voice), phase E5: `/voicetime [member]` (`!voicetime`, `!waktuvoice`), open to everyone: today (guild time zone), 7/30/180 days, sessions, most used channel, current channel, last 5 sessions. Joins, moves and leaves are recorded from `voiceStateUpdate`; bots and the AFK channel are not counted. A startup sync ends sessions left open by a restart at the last heartbeat; `voicetracker-sync` (every minute) repairs missed events and ends sessions where the module is off; `voicetracker-cleanup` deletes sessions older than 180 days. Tables `voicetracker_sessions`, `voicetracker_heartbeat`. Invite permissions unchanged.
+
 ### Shared (v0.12.0)
 - New module **reminders** (⏰ Pengingat), phase E5: `/remind waktu pesan` (`!remind`, `!ingatkan`), `/reminders lihat` and `/reminders hapus nomor` (`!pengingat`). Times: durations (`10m`, `2j`, `1j30m`, `3 hari`), times (`21:00`, `jam 9`), `besok`/`lusa`/`hari ini`, dates (`25/12 08:00`), in the guild's time zone, 1 minute to 1 year ahead; in the prefix form the time may span several words. Up to 25 active reminders per member per server. Job `reminders-deliver` (every 30 s) pings only the owner in the original channel, falls back to a DM, notes late deliveries, and deletes delivered reminders after 7 days. Table `reminders`. Invite permissions unchanged. SPEC rev 5.18 (E5 plan).
 
