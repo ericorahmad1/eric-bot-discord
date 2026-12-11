@@ -270,6 +270,38 @@ Bot bisa menjawab pertanyaan dan meringkas obrolan dengan AI (Google Gemini).
   pribadi atau rahasia ke AI.
 - AI bisa salah. Periksa lagi jawaban yang penting.
 
+## Pengingat
+
+Minta bot mengingatkanmu nanti. Pada waktunya, bot mem-ping kamu di channel
+tempat kamu membuat pengingat.
+
+| Perintah | Fungsi |
+|---|---|
+| `/remind waktu pesan` atau `!remind waktu pesan` | Buat pengingat |
+| `/reminders lihat` atau `!pengingat lihat` | Lihat pengingatmu yang belum terkirim |
+| `/reminders hapus nomor` atau `!pengingat hapus nomor` | Batalkan pengingat (nomornya ada di `lihat`) |
+
+Contoh: `!remind 30m angkat jemuran`, `!remind besok 08:00 rapat pagi`,
+`/remind waktu:25/12 pesan:Beli kado`.
+
+| Cara menulis waktu | Artinya |
+|---|---|
+| `10m`, `2j`, `1j30m`, `3 hari` | Sekian menit, jam, atau hari dari sekarang (`d`/`detik`, `m`/`menit`, `j`/`jam`, `hari`) |
+| `21:00`, `21.30`, `jam 9` | Hari ini pukul itu; besok kalau jamnya sudah lewat |
+| `besok`, `lusa 19.30`, `hari ini 21:00` | Hari itu; tanpa jam berarti pukul 09.00 |
+| `25/12`, `25/12 08:00`, `1/1/2027 10:00` | Tanggal itu; tanpa tahun berarti tanggal terdekat yang belum lewat |
+
+- Waktu memakai **WIB**. Di pesan bot, waktunya tampil sesuai zona waktu
+  perangkatmu.
+- Paling cepat 1 menit, paling jauh 1 tahun. Maksimal 25 pengingat aktif per
+  orang.
+- Hanya kamu yang melihat balasan `/remind` dan `/reminders`. Saat pengingat
+  dikirim, hanya kamu yang di-ping.
+- Kalau channel-nya sudah dihapus atau bot tidak bisa mengirim di sana,
+  pengingat dikirim lewat DM.
+- Kalau bot sedang mati saat waktunya tiba, pengingat dikirim begitu bot
+  menyala lagi, dengan keterangan terlambat.
+
 ## Voice 24 jam (owner, admin, mod)
 
 Bot bisa diam di voice channel **24 jam**, juga saat channel kosong. Setelah
