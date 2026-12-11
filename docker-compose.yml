@@ -24,7 +24,7 @@ services:
         max-size: 10m
         max-file: '3'
 
-  # Music needs no extra container: ffmpeg and yt-dlp go into the bot image (E3b).
+  # Music needs no extra container: ffmpeg and yt-dlp are in the bot image.
 
 volumes:
   bot-data:

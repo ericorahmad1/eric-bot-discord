@@ -1,6 +1,7 @@
 import { defineCommand, errorEmbed, selfRef, successEmbed, type CommandContext } from '#core';
 import { ChannelType, PermissionFlagsBits, type EmbedBuilder } from 'discord.js';
 import { MusicRepository } from '../repository.js';
+import { musicFor } from '../service.js';
 import { voiceFor } from '../voice.js';
 
 const reply = (ctx: CommandContext, embed: EmbedBuilder, ephemeral = false) =>
@@ -40,6 +41,24 @@ export const joinCommand = defineCommand({
       await fail(
         ctx,
         `<#${channel.id}> sedang penuh, jadi ${selfRef(ctx.botConfig.persona)} tidak bisa masuk.`,
+      );
+      return;
+    }
+
+    const botChannel = ctx.guild.members.me?.voice.channelId;
+    if (musicFor(ctx.module).get(ctx.guild.id)?.isPlaying && botChannel !== channel.id) {
+      // Music keeps playing where it is; the bot goes to its new home afterwards.
+      new MusicRepository(ctx.module.db).stay(
+        ctx.guild.id,
+        channel.id,
+        ctx.channel?.id ?? null,
+        Date.now(),
+      );
+      await reply(
+        ctx,
+        successEmbed(
+          `🔊 <#${channel.id}> jadi channel 24 jam. ${me} pindah ke sana setelah musik selesai.`,
+        ),
       );
       return;
     }

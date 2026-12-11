@@ -1,17 +1,68 @@
 # music (🎵 Musik)
 
-Phase E3a: the bot stays in a voice channel around the clock. Playback
-(yt-dlp + ffmpeg, `/play`, queue) follows in E3b; see SPEC §10.
+Plays music from YouTube, YouTube Music and SoundCloud, and keeps the bot in a
+voice channel around the clock. Phases E3a (24/7) and E3b (player) are done;
+DJ role / vote-skip and restoring the queue after a restart follow in E3c.
+See SPEC §10.
 
 ## Commands
 
-| Command            | Access | Description                                                                 |
-| ------------------ | ------ | --------------------------------------------------------------------------- |
-| `/join [channel]`  | `mod`  | Join the given voice channel (default: the caller's) and stay there 24/7     |
-| `/leave`           | `mod`  | Leave the voice channel and turn 24/7 off                                   |
+| Command                    | Access     | Description                                                              |
+| -------------------------- | ---------- | ------------------------------------------------------------------------ |
+| `/play <lagu> [sumber]`    | everyone   | Search or link; joins the caller's voice channel. Prefix: `!play`, `!p`   |
+| `/skip`                    | listeners  | Skip the current track                                                   |
+| `/stop`                    | listeners  | Stop and clear the queue; the bot goes home (24/7) or leaves             |
+| `/pause`, `/resume`        | listeners  | Pause / continue                                                         |
+| `/volume [nilai]`          | listeners  | 1–150 %, saved per guild (default 80). Without a value: show it          |
+| `/loop <mode>`             | listeners  | `mati`, `lagu` (this track), `antrean` (whole queue)                     |
+| `/shuffle`                 | listeners  | Shuffle the waiting tracks                                               |
+| `/remove <nomor>`          | listeners  | Remove a track by its number in `/queue`                                 |
+| `/queue [halaman]`         | everyone   | The queue, 10 per page (`!q`)                                            |
+| `/nowplaying`              | everyone   | Current track with progress (`!np`)                                      |
+| `/join [channel]`          | `mod`      | Stay in a voice channel 24/7 (default: the caller's)                     |
+| `/leave`                   | `mod`      | Leave voice and turn 24/7 off                                            |
 
-`/join` refuses stage channels, channels without View Channel + Connect for
-the bot, and full channels.
+"Listeners" = anyone in the bot's voice channel (Eric Bot skips are open to
+everyone, SPEC §4). The "now playing" message has buttons ⏯️ ⏭️ ⏹️ 🔁 with the
+same rule.
+
+### What `/play` accepts (`sources.ts`)
+
+- Text: YouTube first, SoundCloud when YouTube finds nothing or fails.
+- A first word `yt`, `sc` or `ytm` picks one source (`/play sc lofi`). The slash
+  option `sumber` does the same and wins over a prefix (`slashOnly`, so
+  `!play sc lofi` keeps the whole text).
+- Links: only `youtube.com`, `youtu.be`, `music.youtube.com`, `soundcloud.com`,
+  `on.soundcloud.com` (http/https, no port or credentials). Anything else is
+  refused, so yt-dlp is never pointed at another site or a local file.
+- Playlist links (`/playlist?list=`, SoundCloud `/sets/`) add the first
+  `playlistLimit` tracks. A `watch?v=…&list=…` link plays only the video.
+
+### Limits (`BotConfig.music`, SPEC §4)
+
+Eric Bot: queue ≤ 100 tracks, ≤ 20 per member, tracks ≤ 180 minutes, playlist
+links ≤ 50 tracks. Live streams are refused.
+
+## How playback works
+
+1. `ytdlp.ts` runs yt-dlp (`--js-runtimes node`, `-f bestaudio/best`,
+   `-O "%()j"`, target always after `--`). Searches return the stream at once;
+   playlist entries are read flat and resolved when their turn is near.
+2. `ffmpeg.ts` turns the audio into Ogg/Opus, which `@discordjs/voice` sends
+   without an Opus library. YouTube links only work when yt-dlp itself
+   downloads them, so for YouTube yt-dlp gets its info JSON back on stdin
+   (`--load-info-json - -o -`) and pipes into ffmpeg; SoundCloud HLS is read by
+   ffmpeg directly. Volume = ffmpeg `volume` filter; a new volume restarts
+   ffmpeg at the same position.
+3. `player.ts` (one `GuildPlayer` per guild) plays the queue, prepares the next
+   track while the current one plays, resumes a cut-off track once from where
+   it stopped, and skips tracks that fail (with a message).
+4. After the queue ends the bot waits 2 minutes, then goes back to its 24/7
+   home channel or leaves. With nobody left in the channel, music stops after
+   2 minutes. A pause longer than 1 minute restarts the stream on resume.
+
+Measured in Docker (2026-12-11): first track ≈ 8 s lookup + ≈ 3 s to sound
+(SoundCloud ≈ 6 s + 1 s); later tracks start in ≈ 3 s thanks to prefetching.
 
 ## 24/7 behaviour (`voice.ts`, `events.ts`)
 
@@ -20,31 +71,43 @@ the bot, and full channels.
   process serves. A home channel that no longer exists turns 24/7 off.
 - When a connection drops, Discord gets 5 s to recover; after that the bot
   rejoins after 10 s, 30 s, 1 min, 2 min, then every 5 min.
-- A member moving the bot makes the new channel home. A member disconnecting
-  the bot counts as `/leave`. Deleting the home channel turns 24/7 off.
-- On shutdown the bot leaves voice but keeps 24/7 on, so it returns after the
-  restart.
+- `/play` from another channel moves the bot there (unless music is already
+  playing elsewhere); these moves of its own do not change home. After the
+  music it returns home. `/join` during music elsewhere only sets the new home.
+- A member moving the bot makes the new channel home (when it was at home). A
+  member disconnecting the bot counts as `/leave` and stops the music.
+  Deleting the home channel turns 24/7 off.
+- On shutdown the bot stops music and leaves voice but keeps 24/7 on, so it
+  returns after the restart.
 
 Connections use `@discordjs/voice`, which brings `@snazzah/davey` for
 Discord's voice encryption (DAVE), required since March 2026.
 
-## Events
+## Events and jobs
 
-| Event              | What happens                                       |
-| ------------------ | -------------------------------------------------- |
-| `clientReady`      | Rejoin 24/7 channels                               |
-| `voiceStateUpdate` | Bot moved → new home; bot disconnected → 24/7 off  |
-| `channelDelete`    | Home channel deleted → 24/7 off                    |
+| Event / job        | What happens                                                         |
+| ------------------ | -------------------------------------------------------------------- |
+| `clientReady`      | Rejoin 24/7 channels                                                 |
+| `voiceStateUpdate` | Bot moved/disconnected by a member; nobody left listening → timer    |
+| `channelDelete`    | Home channel deleted → 24/7 off                                      |
+| `ytdlp-update`     | `yt-dlp -U` at start and every 24 h (logs the new version)           |
 
-## Settings / environment
+## Environment
 
-None yet. E3b adds optional `YTDLP_PATH` and `FFMPEG_PATH`.
+Optional `YTDLP_PATH`, `FFMPEG_PATH` (default `yt-dlp`, `ffmpeg` on PATH). The
+Docker image has both: a static ffmpeg 8.0 (`mwader/static-ffmpeg`) and the
+standalone `yt-dlp_linux` in `/opt/yt-dlp` (owned by the bot user, so the
+update job can replace it). For `pnpm dev` on Windows, install both and put
+them on PATH, or music answers that yt-dlp/ffmpeg is missing.
+
+If YouTube asks to sign in ("confirm you're not a bot"), the log says so; see
+SPEC §10 for the steps (update, PO token, spare-account cookies).
 
 ## Tables
 
-| Table         | Description                                                                 |
-| ------------- | --------------------------------------------------------------------------- |
-| `music_state` | Per guild: 24/7 flag, home channel, and (from E3b) player state for restore |
+| Table         | Description                                                           |
+| ------------- | --------------------------------------------------------------------- |
+| `music_state` | Per guild: 24/7 flag, home channel, volume (player restore from E3c)  |
 
 ## Permissions
 

@@ -41,6 +41,17 @@ export interface BotConfig {
     /** Store the text of deleted/edited messages. Guild admins can override it with `/audit isi`. */
     storeMessageContent: boolean;
   };
+  /** Music limits (SPEC §4). They apply to every guild of this bot. */
+  music: {
+    /** Tracks the queue may hold, the playing one included. */
+    maxQueue: number;
+    /** Tracks one member may have in the queue. */
+    maxPerUser: number;
+    /** Longer tracks are refused. Live streams are always refused. */
+    maxTrackMinutes: number;
+    /** A playlist link adds at most this many tracks. */
+    playlistLimit: number;
+  };
   /** How the bot talks to people. The bot's own name is `displayName`. */
   persona: {
     /** Word used for bot owners in replies (e.g. "Tuan"). null = their display name, like everyone else. */
@@ -64,8 +75,11 @@ export interface BotConfig {
 }
 
 export type BotConfigInput = Pick<BotConfig, 'id' | 'displayName'> &
-  Partial<Omit<BotConfig, 'id' | 'displayName' | 'prefix' | 'access' | 'persona' | 'audit'>> & {
+  Partial<
+    Omit<BotConfig, 'id' | 'displayName' | 'prefix' | 'access' | 'persona' | 'audit' | 'music'>
+  > & {
     audit?: Partial<BotConfig['audit']>;
+    music?: Partial<BotConfig['music']>;
     prefix?: Partial<BotConfig['prefix']>;
     access?: Partial<BotConfig['access']>;
     persona?: Partial<BotConfig['persona']>;
@@ -92,6 +106,13 @@ export function defineBotConfig(input: BotConfigInput): BotConfig {
     access: { trustDiscordPermissions: true, ...input.access },
     ephemeralPrefixReplyMs: input.ephemeralPrefixReplyMs ?? 15_000,
     audit: { retentionDays: 30, storeMessageContent: false, ...input.audit },
+    music: {
+      maxQueue: 100,
+      maxPerUser: 20,
+      maxTrackMinutes: 180,
+      playlistLimit: 50,
+      ...input.music,
+    },
     persona,
   };
 }

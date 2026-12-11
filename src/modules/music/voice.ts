@@ -30,6 +30,8 @@ export class VoiceService {
   private readonly attempts = new Map<string, number>();
   /** Guilds the bot is leaving on purpose, so the voice event is not read as a kick. */
   private readonly leaving = new Set<string>();
+  /** The channel the bot last asked to be in, so its own moves are not read as a member moving it. */
+  private readonly intended = new Map<string, string>();
   private stopped = false;
 
   constructor(private readonly ctx: ModuleContext) {}
@@ -38,6 +40,7 @@ export class VoiceService {
   async connect(guild: Guild, channelId: string): Promise<VoiceConnection> {
     this.cancelRetry(guild.id);
     this.leaving.delete(guild.id);
+    this.intended.set(guild.id, channelId);
     const existing = getVoiceConnection(guild.id);
     if (
       existing &&
@@ -67,6 +70,7 @@ export class VoiceService {
   /** Leaves the guild's voice channel, if any. */
   disconnect(guildId: string): boolean {
     this.cancelRetry(guildId);
+    this.intended.delete(guildId);
     const connection = getVoiceConnection(guildId);
     if (!connection) return false;
     this.leaving.add(guildId);
@@ -77,6 +81,16 @@ export class VoiceService {
   /** True once if the bot itself started leaving this guild's channel. */
   consumeLeaving(guildId: string): boolean {
     return this.leaving.delete(guildId);
+  }
+
+  /** True when the bot itself asked to be in this channel (music moving it, or returning home). */
+  isOwnMove(guildId: string, channelId: string): boolean {
+    return this.intended.get(guildId) === channelId;
+  }
+
+  /** A member moved the bot: that channel is now where it should be. */
+  noteMoved(guildId: string, channelId: string): void {
+    this.intended.set(guildId, channelId);
   }
 
   isConnected(guildId: string): boolean {
