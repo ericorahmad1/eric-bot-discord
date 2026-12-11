@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.4.1)
+- management requests **Mention Everyone**, so `/announce` can ping `@everyone` and non-mentionable roles. Invite permissions: `1494918622358`.
+
 ### Shared (v0.4.0)
 - New module **management** (🧰 Manajemen Server): `/role add|remove`, `/channel lock|unlock` (restores the exact previous permissions), `/slowmode`, `/announce`; `management.*` bus events; table `management_channel_locks`.
 - Audit logs management actions with the moderator, and logs a `/role` change once instead of twice.
