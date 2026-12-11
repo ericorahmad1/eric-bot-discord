@@ -117,6 +117,48 @@ Catatan disimpan **180 hari**.
 Isi pesan hanya bisa dicatat kalau bot sempat melihat pesan itu sejak terakhir
 menyala. Untuk pesan yang lebih lama, tertulis "isi tidak tersedia".
 
+## Welcome (admin)
+
+Bot menyambut member baru dan mengucapkan perpisahan saat member keluar. Pesan
+dikirim sebagai kotak (embed) dengan foto profil member, dan hanya member baru
+yang di-ping.
+
+| Perintah | Fungsi |
+|---|---|
+| `/welcome channel channel:#lobby` | Pilih channel untuk sambutan & perpisahan. Kosongkan untuk berhenti mengirim. |
+| `/welcome pesan jenis teks` | Ubah teks `sambutan`, `perpisahan`, atau `dm`. Kosongkan `teks` untuk kembali ke teks bawaan. |
+| `/welcome perpisahan aktif:<ya/tidak>` | Pesan perpisahan (bawaan: aktif) |
+| `/welcome dm aktif:<ya/tidak>` | DM ke member baru (bawaan: mati) |
+| `/welcome autorole role` | Role otomatis untuk member baru. Kosongkan untuk mematikan (bawaan: mati). |
+| `/welcome tes jenis` | Lihat contoh pesan dengan dirimu sebagai member (hanya kamu yang melihat) |
+| `/welcome lihat` | Lihat pengaturan welcome |
+
+Variabel yang bisa dipakai di teks:
+
+| Variabel | Diganti dengan |
+|---|---|
+| `{user}` | Mention member (`@Budi`) |
+| `{nama}` | Nama member |
+| `{server}` | Nama server |
+| `{jumlah}` | Jumlah member saat ini |
+| `\n` | Baris baru |
+
+Teks bawaan:
+- Sambutan: *Selamat datang {user} di **{server}**! Kamu member ke-{jumlah}.*
+- Perpisahan: ***{nama}** telah meninggalkan **{server}**. Sampai jumpa lagi!*
+- DM: *Halo {nama}, selamat datang di **{server}**! Jangan lupa baca peraturan server, ya.*
+
+Catatan:
+- Akun bot yang masuk/keluar tidak disambut dan tidak diberi role.
+- Auto-role harus **di bawah role bot**, dan tidak boleh role yang punya izin
+  pengelola (admin/moderasi).
+- Kalau server memakai verifikasi aturan (*Membership Screening*), role
+  diberikan setelah member menyetujui aturan.
+- Member yang menutup DM-nya tidak akan menerima DM sambutan.
+- Member yang di-**ban** tidak mendapat pesan perpisahan. Member yang keluar
+  sendiri atau di-kick tetap mendapatkannya (dikirim sekitar 3 detik setelah
+  member keluar).
+
 ## Arti ikon di `/status`
 
 | Ikon | Arti |

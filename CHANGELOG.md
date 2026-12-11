@@ -5,6 +5,12 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.5.0)
+- New module **welcome** (👋 Welcome): welcome and goodbye embeds in a chosen channel, optional welcome DM, one auto-role (waits for membership screening, never staff roles or bots); no goodbye for banned members; `/welcome lihat|channel|pesan|perpisahan|dm|autorole|tes`; placeholders `{user}` `{nama}` `{server}` `{jumlah}`. No new table; invite permissions unchanged.
+
+### Eric Bot
+- Registers the welcome module.
+
 ### Shared (v0.4.1)
 - management requests **Mention Everyone**, so `/announce` can ping `@everyone` and non-mentionable roles. Invite permissions: `1494918622358`.
 
