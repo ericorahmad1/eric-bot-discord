@@ -5,6 +5,10 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.15.0)
+- New module **tickets** (🎫 Tiket), phase E5: a panel button (`/tiket channel`) or `/tiket buka [alasan]` opens a private thread in the ticket channel with the opener and a ping to the staff role (`/tiket staff`, default the mod role); one open ticket per member (a member with one gets a link back, an auto-archived one is unarchived). The opener or staff closes it with the button or `/tiket tutup` (locked and archived), and may add members with `/tiket tambah`; `/tiket lihat` (mod) lists open tickets. A deleted thread closes its ticket; a deleted channel turns the feature off. Table `tickets` (SPEC §9 without `category`, plus `number`, `closed_by`). Invite permissions unchanged (thread permissions were already requested). SPEC rev 5.20.
+- Core: `ComponentContext.canUse(level)`, so a button can check the clicker's access level like `CommandContext.canUse`.
+
 ### Shared (v0.14.0)
 - New module **tempvoice** (🔊 Voice Sementara), phase E5: joining the hub voice channel makes a channel for the member in the hub's category (category permissions, owner may always connect) and moves them in; one channel per member, deleted when only bots or nobody is left. Admin: `/tempvoice lihat/hub/nama/limit`. Owner (or mod+): `/vc nama/limit/kunci/buka`; anyone inside: `/vc ambil` once the owner left. Sweep at start and every 5 minutes; a deleted hub turns the feature off. Table `tempvoice_channels`. Permissions Manage Channels, Move Members, Manage Roles: Eric's invite becomes `1494971051158` (adds Move Members). SPEC rev 5.19.
 

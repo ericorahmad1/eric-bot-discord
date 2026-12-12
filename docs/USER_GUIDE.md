@@ -351,6 +351,38 @@ begitu kosong.
 Channel baru dibuat di kategori yang sama dengan hub dan mengikuti izin
 kategori itu.
 
+## Tiket
+
+Butuh bantuan staff secara pribadi? Klik tombol **📩 Buka tiket** di channel
+tiket, atau ketik `/tiket buka`. Bot membuatkan thread pribadi yang hanya
+terlihat olehmu dan staff, lalu memanggil staff ke sana.
+
+| Perintah | Fungsi |
+|---|---|
+| `/tiket buka [alasan]` | Buka tiket baru |
+| `/tiket tutup [alasan]` | Tutup tiket (jalankan di dalam thread tiket) |
+| `/tiket tambah member` | Ajak member lain ke tiketmu |
+
+- Setiap member hanya bisa punya **satu tiket terbuka**. Kalau masih punya,
+  bot memberikan link ke tiket itu.
+- Tiket bisa ditutup oleh pembuatnya dan oleh staff, lewat tombol **🔒 Tutup
+  tiket** atau `/tiket tutup`. Tiket yang ditutup dikunci dan diarsipkan;
+  staff masih bisa membacanya.
+- Tiket yang sepi selama seminggu diarsipkan otomatis oleh Discord. Kirim
+  pesan di sana atau buka tiket lagi untuk melanjutkannya.
+
+**Admin** mengatur fitur ini dengan:
+
+| Perintah | Fungsi |
+|---|---|
+| `/tiket channel channel` | Pasang panel tiket di text channel (kosongkan untuk mematikan) |
+| `/tiket staff role` | Role staff yang dipanggil di setiap tiket (kosongkan = role mod dari `/setup`) |
+| `/tiket lihat` | Pengaturan saat ini dan daftar tiket terbuka (mod ke atas) |
+
+Member perlu izin **Send Messages in Threads** di channel tiket agar bisa
+menulis di tiketnya. Yang punya izin **Manage Threads** bisa melihat semua
+tiket.
+
 ## Voice 24 jam (owner, admin, mod)
 
 Bot bisa diam di voice channel **24 jam**, juga saat channel kosong. Setelah

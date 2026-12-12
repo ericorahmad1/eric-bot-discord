@@ -18,7 +18,8 @@ and with a text prefix (`!help`), from a single definition.
 | `reminders` | `/remind`, `/reminders`: personal reminders, delivered in the channel (or by DM) | ✅ E5 |
 | `voicetracker` | `/voicetime`: how long members spend in voice (180 days, AFK channel excluded) | ✅ E5 |
 | `tempvoice` | Join to Create: a hub voice channel makes a channel per member, deleted when empty (`/vc`, `/tempvoice`) | ✅ E5 |
-| `tickets`, `codehelper`, `webhooks` | Community & personal tools | E5 |
+| `tickets` | Help tickets as private threads with staff, from a panel button or `/tiket buka` | ✅ E5 |
+| `codehelper`, `webhooks` | Community & personal tools | E5 |
 
 A sister bot for a public community, Kazawa Bot, will share the same
 framework and modules (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
