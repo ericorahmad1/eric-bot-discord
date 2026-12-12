@@ -5,6 +5,10 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.18.0)
+- New script **`pnpm sync-shared <path-to-other-repo> [--dry-run]`** (phase K1, SPEC §17.5): copies the other bot repository's shared code here. It adds, replaces and removes shared files, never touches either side's bot-only modules or bot-specific files, and ignores line-ending differences. shared.lock takes the other side's version, hash and shared paths and keeps this repository's `botOnlyModules`; the result is checked by hashing again. Refuses when the other repository has unbumped shared changes, when this one has, when this one is newer, or when both are the same folder. Lists `package.json` dependency versions that differ, since shared code may need them. `scripts/sync-shared.ts` is now a shared path.
+- `scripts/shared-lock.ts` exports its helpers (`readLock`, `computeHash`, `sharedFiles`, …) and runs only as a script; behaviour of `shared:check` / `shared:bump` is unchanged.
+
 ### Shared (v0.17.1)
 - **music**: a voice connection error (e.g. the voice server's DNS lookup failing while the network is down) is logged as `voice connection error` instead of crashing the bot. `@discordjs/voice` emits `error` on the connection, and without a listener Node turns it into an uncaught exception, which shut the bot down (seen in production when the PC lost power). The library reconnects by itself; a connection that stays lost goes back to the 24/7 channel as before.
 
