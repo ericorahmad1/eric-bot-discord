@@ -157,6 +157,11 @@ memory=4GB
   ```
   Do not open the files in `./backups` directly with a SQLite tool: that
   leaves `-wal`/`-shm` files next to them.
+- **Git Bash on Windows:** start the check and the restore command below
+  with `MSYS_NO_PATHCONV=1 ` (e.g. `MSYS_NO_PATHCONV=1 docker run ...`).
+  Without it, Git Bash rewrites container paths such as `/backups` into
+  Windows paths, the container sees an empty folder, and `cp` fails with
+  `can't stat`. PowerShell and Linux shells need nothing extra.
 - Restore (Docker):
   ```bash
   docker compose down
