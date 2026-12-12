@@ -39,6 +39,7 @@ variables are missing is simply switched off.
 - **Shared code**: `src/core`, shared modules, `templates/` and some scripts
   must stay identical to the sister bot. If you change them, run
   `pnpm shared:bump patch` (fix) or `pnpm shared:bump minor` (feature).
+  The maintainer later copies it to the other bot with `pnpm sync-shared`.
 - **Migrations are forward-only**: never edit a merged migration; add a new
   file.
 

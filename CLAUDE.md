@@ -12,6 +12,7 @@ SPEC §15; plan changes are recorded in SPEC §19.
 - `pnpm build`: compile to `dist/`
 - `pnpm new:module <name> --description "..."`: scaffold a module from `templates/module`
 - `pnpm shared:bump patch|minor`: after changing shared code
+- `pnpm sync-shared ../<other-repo> [--dry-run]`: copy the other bot's shared code here (then PR `chore(shared): sync vX.Y.Z from <repo>`)
 
 ## Map
 

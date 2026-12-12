@@ -30,6 +30,7 @@
     "format": "prettier --write \"**/*.{ts,js,json,yml,yaml}\"",
     "shared:check": "tsx scripts/shared-lock.ts check",
     "shared:bump": "tsx scripts/shared-lock.ts bump",
+    "sync-shared": "tsx scripts/sync-shared.ts",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm shared:check",
     "new:module": "tsx scripts/new-module.ts",
     "format:check": "prettier --check \"**/*.{ts,js,json,yml,yaml}\""
