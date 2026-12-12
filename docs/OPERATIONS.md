@@ -39,7 +39,7 @@ server:
 https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=PERMISSIONS
 ```
 
-`PERMISSIONS` with the modules up to E5 codehelper: `1494971051158` (View Channels,
+`PERMISSIONS` with all E5 modules: `1494971051158` (View Channels,
 Send Messages, Embed Links, Attach Files, Read Message History, Use External
 Emojis, Moderate Members, Kick Members, Ban Members, Manage Messages, View Audit
 Log, Manage Roles, Manage Channels, Manage Threads, Send Messages in Threads,
@@ -66,6 +66,24 @@ It can run at the same time as the Docker bot without answering twice.
 Music in `pnpm dev` needs [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
 ffmpeg on the PC (on PATH, or `YTDLP_PATH` / `FFMPEG_PATH` in `.env`). Without
 them `/play` answers that they are missing; the Docker image already has both.
+
+### Webhooks (n8n)
+
+The `webhooks` module stays off until `WEBHOOK_SIGNING_SECRET` is in `.env`.
+
+1. Make a secret of at least 32 characters, e.g. `openssl rand -hex 32`, and
+   put it in `.env` (never in code or chat):
+
+   ```
+   WEBHOOK_SIGNING_SECRET=...
+   # optional; only when n8n is reached over plain http, e.g. in the same Docker network:
+   WEBHOOK_ALLOW_HTTP=true
+   ```
+
+2. Give n8n the same secret, so its workflow can check the
+   `x-signature-256` header (see `src/modules/webhooks/README.md`).
+3. Restart the bot, then in Discord: `/trigger tambah nama url`, and
+   `/trigger kirim nama` to test.
 
 ### AI (Gemini API key)
 

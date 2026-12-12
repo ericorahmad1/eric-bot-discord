@@ -405,6 +405,26 @@ muncul untuk perintah bot seperti `!ask`.
 | `/codehelper channel channel aktif` | Pantau atau berhenti memantau satu channel; tanpa daftar = semua text channel |
 | `/codehelper lihat` | Pengaturan saat ini |
 
+## Webhook ke n8n (admin)
+
+Admin bisa menjalankan otomasi di n8n (atau layanan lain yang menerima
+webhook) langsung dari Discord. Fitur ini baru aktif setelah owner bot
+mengisi `WEBHOOK_SIGNING_SECRET`.
+
+| Perintah | Fungsi |
+|---|---|
+| `/trigger tambah nama url [keterangan]` | Daftarkan trigger, mis. `backup-harian` dengan URL webhook n8n |
+| `/trigger kirim nama [pesan]` | Jalankan trigger; bot menampilkan hasilnya |
+| `/trigger lihat` | Daftar trigger (URL disamarkan) |
+| `/trigger hapus nama` | Hapus trigger |
+
+- Hanya bisa lewat slash command (`/`), supaya URL webhook tidak pernah
+  terlihat di channel.
+- Setiap kiriman ditandatangani, jadi n8n bisa memastikan kirimannya
+  benar-benar dari bot.
+- Kalau n8n membalas dengan teks (node *Respond to Webhook*), balasan itu
+  ditampilkan ke admin.
+
 ## Voice 24 jam (owner, admin, mod)
 
 Bot bisa diam di voice channel **24 jam**, juga saat channel kosong. Setelah

@@ -1,6 +1,6 @@
 {
-  "version": "0.16.0",
-  "hash": "46f333ed46e9f4c1f2927ac2ec07b2c12888c1a27e292ce667553ea029e6656c",
+  "version": "0.17.0",
+  "hash": "240e1ee8ab20562b947d8179e5fb7f3535f9691562f3c4dde42409d08366dfd1",
   "shared": [
     "src/core",
     "src/modules",
