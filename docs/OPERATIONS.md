@@ -39,7 +39,7 @@ server:
 https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=PERMISSIONS
 ```
 
-`PERMISSIONS` with the modules up to E5 tempvoice: `1494971051158` (View Channels,
+`PERMISSIONS` with the modules up to E5 tickets: `1494971051158` (View Channels,
 Send Messages, Embed Links, Attach Files, Read Message History, Use External
 Emojis, Moderate Members, Kick Members, Ban Members, Manage Messages, View Audit
 Log, Manage Roles, Manage Channels, Manage Threads, Send Messages in Threads,

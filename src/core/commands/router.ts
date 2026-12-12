@@ -435,7 +435,13 @@ export class CommandRouter {
     }
     const module = this.deps.moduleContext(moduleName);
     try {
-      await handler.handle({ interaction, module, guildConfig, data });
+      await handler.handle({
+        interaction,
+        module,
+        guildConfig,
+        data,
+        canUse: (level) => this.canUse(level, interaction.member, guildConfig),
+      });
     } catch (error) {
       const errorId = randomUUID().slice(0, 8);
       module.logger.error(

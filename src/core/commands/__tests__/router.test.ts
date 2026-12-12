@@ -1,4 +1,9 @@
-import { PermissionsBitField, type ChatInputCommandInteraction, type Message } from 'discord.js';
+import {
+  PermissionsBitField,
+  type ChatInputCommandInteraction,
+  type Message,
+  type MessageComponentInteraction,
+} from 'discord.js';
 import { describe, expect, it, vi } from 'vitest';
 import { defineBotConfig, type BotConfig } from '../../config/bot-config.js';
 import { GuildRepository } from '../../database/guild-repository.js';
@@ -23,6 +28,7 @@ const BOT_ID = '500000000000000009';
 interface Setup {
   router: CommandRouter;
   calls: { name: string; ctx: CommandContext }[];
+  clicks: { data: readonly string[]; isMod: boolean }[];
   events: { name: keyof BusEvents; payload: unknown }[];
   guilds: GuildRepository;
   enabled: Map<string, boolean>;
@@ -30,9 +36,19 @@ interface Setup {
 
 function setup(botConfig: BotConfig = defineBotConfig({ id: 't', displayName: 'T' })): Setup {
   const calls: Setup['calls'] = [];
+  const clicks: Setup['clicks'] = [];
   const mod = defineModule({
     name: 'tools',
     description: 'Tools',
+    components: [
+      {
+        id: 'peek',
+        handle: ({ data, canUse }) => {
+          clicks.push({ data, isMod: canUse('mod') });
+          return Promise.resolve();
+        },
+      },
+    ],
     commands: [
       {
         name: 'echo',
@@ -96,7 +112,7 @@ function setup(botConfig: BotConfig = defineBotConfig({ id: 't', displayName: 'T
     moduleContext: () => ctx,
     isModuleEnabled: (_guildId, name) => enabled.get(name) ?? true,
   });
-  return { router, calls, events, guilds, enabled };
+  return { router, calls, clicks, events, guilds, enabled };
 }
 
 function fakeGuild() {
@@ -415,5 +431,42 @@ describe('CommandRouter: conversations', () => {
     const m = prefix(`<@${BOT_ID}> halo`);
     await s.router.handleMessage(m.message);
     expect(m.reply).not.toHaveBeenCalled();
+  });
+});
+
+function click(customId: string, roleIds: string[] = []) {
+  const reply = vi.fn(() => Promise.resolve());
+  const interaction = {
+    customId,
+    guildId: TEST_GUILD_ID,
+    guild: fakeGuild(),
+    member: fakeMember(USER_ID, roleIds),
+    inCachedGuild: () => true,
+    reply,
+  };
+  return { interaction: interaction as unknown as MessageComponentInteraction, reply };
+}
+
+describe('CommandRouter: components', () => {
+  it("routes to the module's handler with the data and the clicker's access", async () => {
+    const s = setup();
+    s.guilds.ensure(TEST_GUILD_ID, 'Test', { prefix: '!' });
+    s.guilds.update(TEST_GUILD_ID, { modRoleId: 'mods' });
+    await s.router.handleComponent(click('tools:peek:a:b').interaction);
+    await s.router.handleComponent(click('tools:peek', ['mods']).interaction);
+    await s.router.handleComponent(click('tools:unknown').interaction);
+    expect(s.clicks).toEqual([
+      { data: ['a', 'b'], isMod: false },
+      { data: [], isMod: true },
+    ]);
+  });
+
+  it('denies while the module is switched off', async () => {
+    const s = setup();
+    s.enabled.set('tools', false);
+    const { interaction, reply } = click('tools:peek');
+    await s.router.handleComponent(interaction);
+    expect(s.clicks).toHaveLength(0);
+    expect(textOf(reply)).toContain('nonaktif');
   });
 });
