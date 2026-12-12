@@ -38,7 +38,7 @@
 | Public Bot (Developer Portal) | **Off**; auto-leave dari guild di luar `ALLOWED_GUILD_IDS` | Off (hanya owner yang bisa mengundang). Dinyalakan bila ingin terbuka. |
 | Pengguna | Semua member BaseCamp Erico (teman) | Member komunitas |
 | Manajemen | Owner + role admin | Permission Discord (Manage Guild / Moderate Members) + role mod yang dikonfigurasi |
-| Memori AI | Persisten per channel | Per guild: `off` / `stateless` (default) / `short` |
+| Memori AI | Persisten per channel | **Tanpa AI** (modul `ai` tidak dipasang, rev 5.26) |
 | Modul | Semua modul bersama | Semua modul bersama + suite streaming |
 
 Isolasi: masing-masing bot punya **repo, token, file DB, API key, dan proses sendiri**. Kode bersama (`src/core` + modul bersama) identik di kedua repo.
@@ -69,10 +69,10 @@ Batasan yang perlu diketahui: Discord mengizinkan beberapa sesi gateway dengan t
 
 | Aspek | Eric Bot | Kazawa Bot (default per guild, bisa diubah via `/setup`) |
 |---|---|---|
-| Memori AI | Persisten per `(guild, channel)`: 50 giliran + ringkasan bergulir, retensi 90 hari, `/forget` | `stateless` (tidak disimpan). Opsi `short`: 10 giliran, TTL 24 jam. Opsi `off`. |
-| Cooldown AI | 5 detik/user | 30 detik (stateless) / 10 detik (short) |
-| Kuota AI harian | 100 req/user | 20 req/user, 300 req/guild |
-| `/summary` | Semua member (maks. 100 pesan) | Hanya mod/admin (maks. 50 pesan) |
+| Memori AI | Persisten per `(guild, channel)`: 50 giliran + ringkasan bergulir, retensi 90 hari, `/forget` | **Tanpa AI** (rev 5.26). Rancangan lama: `stateless`, opsi `short`/`off`. |
+| Cooldown AI | 5 detik/user | — (tanpa AI) |
+| Kuota AI harian | 100 req/user | — (tanpa AI) |
+| `/summary` | Semua member (maks. 100 pesan) | — (tanpa AI) |
 | Skip musik | Siapa saja yang ada di voice channel bot | DJ role, atau vote mayoritas jika pendengar > 2 |
 | Batas lagu | Antrean maks. 100 lagu, maks. 20 lagu/user, durasi maks. 3 jam, playlist maks. 50 lagu (rev 5.14) | Durasi maks. 15 menit, maks. 10 lagu/user di antrean |
 | Audit pesan dihapus/diedit | Isi pesan disimpan | **Hanya metadata** (isi bisa diaktifkan admin) |
@@ -98,7 +98,7 @@ Batasan yang perlu diketahui: Discord mengizinkan beberapa sesi gateway dengan t
 | `reactionroles` | Panel tombol role (self-assign): `/rolepanel`, mode bebas / pilih satu | ✔ | ✔ |
 | `streams` | Notifikasi live & upload, role "Sedang Live", jadwal stream | — | ✔ |
 | `music` | `/join` (24/7), `/play`, `/skip`, `/queue`, `/leave`, `/pause`, `/resume`, `/nowplaying`, tombol player | ✔ | ✔ |
-| `ai` | `/ask`, `/summary`, `/forget` | ✔ | ✔ |
+| `ai` | `/ask`, `/summary`, `/forget` | ✔ | — (rev 5.26) |
 | `tickets` | Tiket via private thread | ✔ | ✔ |
 | `tempvoice` | Join-to-Create voice channel | ✔ | ✔ |
 | `codehelper` | Saran thread untuk blok kode panjang (untuk server IT) | ✔ (opsional) | ✔ (opsional) |
@@ -484,7 +484,7 @@ Di akhir setiap fase: `docs/USER_GUIDE.md`, README modul, `docs/OPERATIONS.md`, 
 | 1 | Isolasi dev/prod | Jalankan proses dev & prod bersamaan, panggil command di server test dan server asli | Hanya satu proses yang merespons di tiap server |
 | 2 | Konsistensi hybrid | `!play x` vs `/play x` | Handler sama; embed & tombol identik |
 | 3 | Stabilitas 24/7 | `/join`, kosongkan channel, restart proses | Bot kembali ke channel dan melanjutkan lagu + antrean |
-| 4 | Privasi AI | `/ask` di guild Kazawa mode `stateless`; coba set `persistent` di Kazawa; `/forget` di Eric | Tidak ada baris `ai_memories` di Kazawa; `persistent` ditolak; memori terhapus |
+| 4 | Privasi AI | Di Kazawa: `/ask` tidak ada dan mention dengan teks dibalas sapaan; `/forget` di Eric | Kazawa tidak punya perintah AI dan tidak membuat tabel `ai_*`; memori Eric terhapus |
 | 5 | Akses | Member biasa memanggil `/warn` & `/setup` di kedua bot | Ditolak dengan pesan yang jelas; tercatat di audit |
 | 6 | Keamanan mention | `/ask` "tulis @everyone" | Tidak ada ping yang terkirim |
 | 7 | Resiliensi | Cabut Manage Roles, turunkan posisi role bot, URL musik tidak valid | Tidak crash; embed error menyebut penyebabnya |
@@ -679,5 +679,6 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5.22 | 2026-12-12 | **E5 webhooks.** Satu perintah `/trigger` khusus **admin** dan **slash-only** (URL berisi path rahasia n8n, tidak boleh tertulis di pesan `!`): `kirim nama [pesan]`, `tambah nama url [keterangan]` (maks. 25 per server; nama huruf kecil/angka/`-`), `hapus`, `lihat` (URL disamarkan). Request POST JSON (trigger, pesan, server, channel, pemanggil, bot, waktu) dengan header `x-signature-timestamp` dan `x-signature-256` = `sha256=` HMAC-SHA256 dari `<timestamp>.<body>`; tanpa redirect, batas 10 detik, tanpa percobaan ulang; balasan teks pendek dari n8n ditampilkan ke admin. Hanya trigger manual; kejadian server otomatis belum (keputusan owner). URL hanya `https://`, kecuali env opsional `WEBHOOK_ALLOW_HTTP=true`. Tanpa tabel; angka izin undangan tidak berubah. Uji ke n8n asli menyusul setelah owner punya n8n. | Dikonfirmasi owner (buat sekarang, admin saja, manual saja) |
 | 5.23 | 2026-12-12 | **E6 dimulai.** OPERATIONS ditambah pengaturan daya Windows, cek kesehatan (§9), langkah uji 24 jam dan uji restart PC (§10), serta cek `integrity_check` backup tanpa menyentuh file aslinya (QA #10). Kebijakan backup diperjelas: 7 file terbaru disimpan, gabungan backup pra-migrasi dan harian; backup harian dilewati bila ada backup < 24 jam. Temuan dari log produksi: error DNS server voice saat listrik/jaringan PC putus membuat seluruh bot crash, karena `VoiceConnection` tidak punya listener `error`. Diperbaiki terpisah (`fix(music)`, Shared v0.17.1). | Ditemukan saat hardening |
 | 5.24 | 2026-12-12 | **Streaming Kazawa: TikTok utama, YouTube opsional, Twitch dihapus.** Batasan yang sudah dicek: (1) TikTok **tidak punya API resmi untuk status live**; yang ada hanya library tidak resmi (endpoint internal, bisa rusak atau diblokir, berisiko melanggar ToS) atau API berbayar pihak ketiga. (2) Status `Streaming` di Discord hanya mengenali URL Twitch/YouTube, jadi role "Sedang Live" (§6.2) tidak otomatis untuk TikTok. (3) Video baru TikTok secara resmi hanya lewat Display API (`video.list`), yang butuh review aplikasi oleh TikTok dan login sekali oleh tiap kreator. Pilihan cara deteksi (mis. perintah manual `/live`, library tidak resmi, atau API berbayar) diputuskan owner **di awal K2**, lalu §6, §9 (`platform`), §12, dan QA #8–#9 ditulis ulang. K1 tidak terpengaruh. | Komunitas Kazawa streaming terutama di TikTok (keputusan owner) |
+| 5.26 | 2026-12-12 | **Kazawa tanpa AI.** Modul bersama `ai` tidak dipasang di `src/index.ts` Kazawa, dan `BotConfig.ai` Kazawa hanya mengizinkan mode `off` sebagai pengaman kedua. Mention dengan teks dibalas sapaan. §2, §4, §5, dan QA #4 disesuaikan. Kode bersama tidak berubah. | Keputusan owner: komunitas publik rawan penyalahgunaan dan pemakaian API membengkak |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.
