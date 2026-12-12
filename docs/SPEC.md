@@ -15,7 +15,7 @@
 | D3 | Kazawa Bot | Bot utama **[KZF] Kazawa Family** (komunitas + streaming). Bisa diundang ke server lain (mis. Mondaine), jadi pengaturan per server tetap ada. |
 | D4 | Testing | **Satu server test** + mode dev: proses lokal (`NODE_ENV=development`) hanya merespons di `DEV_GUILD_ID`, sedangkan proses produksi mengabaikan guild tersebut. Token yang dipakai sama. |
 | D5 | Akses manajemen Eric Bot | **Owner (`OWNER_IDS`) + role admin** (`admin_role_id`). Fitur umum terbuka untuk semua member BaseCamp Erico. |
-| D6 | Streaming (Kazawa) | Notifikasi live, notifikasi upload video, role "Sedang Live", jadwal stream. Platform: YouTube & Twitch. TikTok di luar scope (tidak ada API live publik). |
+| D6 | Streaming (Kazawa) | Notifikasi live, notifikasi upload video, role "Sedang Live", jadwal stream. Platform: **TikTok** (utama) dan YouTube (opsional); Twitch tidak dipakai (rev 5.24). Cara mendeteksi live dan upload TikTok diputuskan di awal K2. |
 | D7 | Hosting | **Sekarang: Docker Compose di PC lokal (Windows + Docker Desktop)** sebagai "produksi". VPS (mis. Sumopod) menyusul dengan `docker-compose.yml` yang sama. Tanpa endpoint HTTPS publik; semua integrasi memakai polling. |
 | D8 | LLM | **Google Gemini** (`@google/genai`) di balik interface `LlmProvider`. |
 | D9 | Antrean musik | Dipersist ke DB dan dipulihkan setelah restart. |
@@ -111,6 +111,8 @@ Semua modul kecuali `streams` adalah **modul bersama** dan identik di kedua repo
 ---
 
 ## 6. Suite Streaming (Kazawa Bot)
+
+> ⚠️ **Rev 5.24:** platform diganti menjadi **TikTok (utama) + YouTube (opsional)**, tanpa Twitch. Bagian ini ditulis ulang di awal K2 setelah cara deteksi TikTok diputuskan owner. Isi di bawah masih rancangan lama (YouTube/Twitch); bagian YouTube tetap berlaku sebagai opsi.
 
 ### 6.1 Notifikasi live & upload
 - Langganan per guild di `stream_subscriptions` (`/stream add youtube|twitch <channel>`), masing-masing dengan flag `notify_live` / `notify_upload`, channel tujuan, role ping, dan pesan kustom.
@@ -363,7 +365,7 @@ MONITOR_CHANNEL_ID=              # opsional: error fatal dikirim ke sini
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | `ai` | Google AI Studio (paid tier untuk Eric, lihat §11) | E4 |
 | `WEBHOOK_SIGNING_SECRET`, `WEBHOOK_ALLOW_HTTP` (opsional) | `webhooks` | Dibuat sendiri (≥ 32 karakter); dipakai menandatangani (HMAC-SHA256) setiap request keluar agar n8n bisa memverifikasi pengirimnya. URL tujuan disimpan di settings modul lewat `/trigger tambah` (rev 5.22), ditampilkan tersamar. `WEBHOOK_ALLOW_HTTP=true` mengizinkan URL `http://` (n8n di jaringan Docker yang sama). | E5 |
 | `YOUTUBE_API_KEY` | `streams` | Google Cloud Console (YouTube Data API v3) | K2 |
-| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | `streams` | dev.twitch.tv (app access token, client credentials) | K2 |
+| ~~`TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`~~ | `streams` | Dihapus di rev 5.24 (Twitch tidak dipakai). Env untuk TikTok, bila ada, ditentukan di K2. | K2 |
 
 Aturan:
 - **Env modul yang kosong tidak menggagalkan bot.** Modul tersebut tidak dimuat; log mencatat peringatan, dan `/status` menampilkan "ai: nonaktif (GEMINI_API_KEY belum diisi)". Jadi bot bisa dijalankan sejak E1 dengan token Discord saja, dan kontributor tidak perlu punya semua key.
@@ -467,7 +469,7 @@ yt-dlp diperbarui otomatis oleh bot. Bila musik berhenti berfungsi: cek log, per
 | **E5. Komunitas & Personal** | eric-bot | Urutan (rev 5.18): `reminders` ✅ → `voicetracker` ✅ → `tempvoice` ✅ → `tickets` ✅ → `codehelper` ✅ → `webhooks` ✅ (uji ke n8n asli menyusul), satu PR per modul | Modul bisa di-toggle & berfungsi |
 | **E6. Hardening Eric** | eric-bot | OPERATIONS & USER_GUIDE lengkap ✅ (cek kesehatan & langkah uji: OPERATIONS §9–§10), uji 24 jam di Docker lokal, uji restart PC | Berjalan 24 jam tanpa intervensi, pulih otomatis setelah PC restart (QA #10, #11) |
 | **K1. Bootstrap Kazawa** | kazawa-bot | Repo baru dari kode bersama, `scripts/sync-shared.ts`, `bot.config.ts` Kazawa, README & USER_GUIDE Kazawa; musik: DJ role / vote-skip (§4) sebagai `BotConfig.music`, batas lagu Kazawa | Kazawa online di server test dengan semua modul bersama; `shared.lock` kedua repo sama; QA #4 (bagian Kazawa) |
-| **K2. Streaming** | kazawa-bot | Modul `streams`: notifikasi live & upload, role "Sedang Live", jadwal stream + Discord Scheduled Event | QA #8, #9 |
+| **K2. Streaming** | kazawa-bot | Modul `streams` (TikTok utama, YouTube opsional; rev 5.24): notifikasi live & upload, role "Sedang Live", jadwal stream + Discord Scheduled Event | QA #8, #9 |
 | **K3. Hardening Kazawa** | kazawa-bot | Uji 24 jam kedua bot bersamaan di Docker lokal | Kedua bot stabil berdampingan |
 | **V. Migrasi VPS** *(saat VPS tersedia)* | keduanya | Pindahkan stack & data sesuai §14.2 | Bot berjalan di VPS; stack di PC dimatikan |
 
@@ -486,7 +488,7 @@ Di akhir setiap fase: `docs/USER_GUIDE.md`, README modul, `docs/OPERATIONS.md`, 
 | 5 | Akses | Member biasa memanggil `/warn` & `/setup` di kedua bot | Ditolak dengan pesan yang jelas; tercatat di audit |
 | 6 | Keamanan mention | `/ask` "tulis @everyone" | Tidak ada ping yang terkirim |
 | 7 | Resiliensi | Cabut Manage Roles, turunkan posisi role bot, URL musik tidak valid | Tidak crash; embed error menyebut penyebabnya |
-| 8 | Notifikasi stream | Channel uji live di Twitch/YouTube, lalu upload video | Satu notifikasi per event (tanpa duplikat); upload & live dibedakan |
+| 8 | Notifikasi stream | Akun uji live di TikTok (dan YouTube bila dipakai), lalu upload video | Satu notifikasi per event (tanpa duplikat); upload & live dibedakan |
 | 9 | Live role & jadwal | Member streamer mulai/berhenti live; buat jadwal 20 menit ke depan | Role ditambah/dicabut; Scheduled Event dibuat; pengingat terkirim 15 menit sebelumnya |
 | 10 | Backup | Job backup saat bot aktif | `PRAGMA integrity_check` = ok pada file backup |
 | 11 | Pemulihan PC | Matikan stack 1 jam (saat ada live/upload uji), lalu `docker compose up -d` | Bot online kembali, musik rejoin, tidak ada notifikasi basi yang dikirim |
@@ -676,5 +678,6 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5.21 | 2026-12-12 | **E5 codehelper.** Mati bawaan. Blok kode berpagar ```` ``` ```` (yang ditutup) dengan ≥ 25 baris di text channel yang dipantau dibalas tawaran tanpa ping: tombol **Buat thread** (thread publik dari pesan itu, penulis di-ping di dalamnya, arsip otomatis 1 hari) dan **Abaikan**; hanya penulis kode dan mod ke atas yang bisa menekan. Maks. satu tawaran per member per channel per 5 menit; tawaran yang diabaikan dihapus setelah 10 menit; perintah prefix dan mention ke bot dilewati. Admin: `/codehelper lihat/baris/channel` (tanpa daftar channel = semua text channel, maks. 25). Tanpa tabel; angka izin undangan tidak berubah. | Ditemukan saat implementasi; sesuai rencana 5.18 |
 | 5.22 | 2026-12-12 | **E5 webhooks.** Satu perintah `/trigger` khusus **admin** dan **slash-only** (URL berisi path rahasia n8n, tidak boleh tertulis di pesan `!`): `kirim nama [pesan]`, `tambah nama url [keterangan]` (maks. 25 per server; nama huruf kecil/angka/`-`), `hapus`, `lihat` (URL disamarkan). Request POST JSON (trigger, pesan, server, channel, pemanggil, bot, waktu) dengan header `x-signature-timestamp` dan `x-signature-256` = `sha256=` HMAC-SHA256 dari `<timestamp>.<body>`; tanpa redirect, batas 10 detik, tanpa percobaan ulang; balasan teks pendek dari n8n ditampilkan ke admin. Hanya trigger manual; kejadian server otomatis belum (keputusan owner). URL hanya `https://`, kecuali env opsional `WEBHOOK_ALLOW_HTTP=true`. Tanpa tabel; angka izin undangan tidak berubah. Uji ke n8n asli menyusul setelah owner punya n8n. | Dikonfirmasi owner (buat sekarang, admin saja, manual saja) |
 | 5.23 | 2026-12-12 | **E6 dimulai.** OPERATIONS ditambah pengaturan daya Windows, cek kesehatan (§9), langkah uji 24 jam dan uji restart PC (§10), serta cek `integrity_check` backup tanpa menyentuh file aslinya (QA #10). Kebijakan backup diperjelas: 7 file terbaru disimpan, gabungan backup pra-migrasi dan harian; backup harian dilewati bila ada backup < 24 jam. Temuan dari log produksi: error DNS server voice saat listrik/jaringan PC putus membuat seluruh bot crash, karena `VoiceConnection` tidak punya listener `error`. Diperbaiki terpisah (`fix(music)`, Shared v0.17.1). | Ditemukan saat hardening |
+| 5.24 | 2026-12-12 | **Streaming Kazawa: TikTok utama, YouTube opsional, Twitch dihapus.** Batasan yang sudah dicek: (1) TikTok **tidak punya API resmi untuk status live**; yang ada hanya library tidak resmi (endpoint internal, bisa rusak atau diblokir, berisiko melanggar ToS) atau API berbayar pihak ketiga. (2) Status `Streaming` di Discord hanya mengenali URL Twitch/YouTube, jadi role "Sedang Live" (§6.2) tidak otomatis untuk TikTok. (3) Video baru TikTok secara resmi hanya lewat Display API (`video.list`), yang butuh review aplikasi oleh TikTok dan login sekali oleh tiap kreator. Pilihan cara deteksi (mis. perintah manual `/live`, library tidak resmi, atau API berbayar) diputuskan owner **di awal K2**, lalu §6, §9 (`platform`), §12, dan QA #8–#9 ditulis ulang. K1 tidak terpengaruh. | Komunitas Kazawa streaming terutama di TikTok (keputusan owner) |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.
