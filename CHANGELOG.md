@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.17.0)
+- New module **webhooks** (🔗 Webhook), phase E5: named outgoing triggers, admin and slash only. `/trigger tambah nama url [keterangan]` (max 25, https only unless `WEBHOOK_ALLOW_HTTP=true`), `/trigger kirim nama [pesan]` POSTs JSON (trigger, message, guild, channel, user, bot, time) signed with HMAC-SHA256 of `<timestamp>.<body>` (`x-signature-timestamp`, `x-signature-256`), no redirects, 10 s timeout, and shows the HTTP result and a short text answer; `/trigger lihat` (URLs masked), `/trigger hapus`. Needs `WEBHOOK_SIGNING_SECRET` (≥ 32 characters); off without it. Manual triggers only. No table; invite permissions unchanged. SPEC rev 5.22.
+
 ### Shared (v0.16.0)
 - New module **codehelper** (💻 Saran Thread Kode), phase E5, **off by default**: a message with a fenced code block of at least 25 lines (`/codehelper baris`) in a watched text channel (`/codehelper channel`; none = all) gets a reply with **🧵 Buat thread** (public thread on the message, author pinged there) and **Abaikan**, usable by the author and mods. At most one offer per member per channel per 5 minutes, ignored offers removed after 10 minutes; prefix commands and bot mentions are skipped. No table. Invite permissions unchanged. SPEC rev 5.21.
 
