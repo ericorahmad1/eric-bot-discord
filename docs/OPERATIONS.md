@@ -125,8 +125,17 @@ Start Docker Desktop when you sign in* enabled.
 | Stop | `docker compose down` (data stays in the `bot-data` volume) |
 | Status | `docker compose ps` |
 
-The container restarts automatically (`restart: unless-stopped`). The PC
-must be on and not asleep for the bot to be online.
+The container restarts automatically (`restart: unless-stopped`): after a
+crash, and when Docker Desktop starts. The PC must be on and not asleep for
+the bot to be online. On Windows:
+
+- *Settings → System → Power*: set sleep to **Never** when plugged in (and,
+  on a laptop, *closing the lid* to **Do nothing**). Hibernate counts as off.
+- Docker Desktop starts only **after you sign in to Windows**. After a
+  restart (including one by Windows Update), the bot stays offline until
+  someone signs in; locking the screen afterwards is fine.
+- When the network or power drops, the bot may log errors and restart
+  itself; that is expected. It reconnects once the network is back.
 
 Optional: limit WSL2 memory in `%UserProfile%\.wslconfig`:
 
@@ -137,8 +146,17 @@ memory=4GB
 
 ## 6. Backups
 
-- Daily backup (7 kept) plus one before every database migration.
+- One before every database migration, and a daily one when no backup is
+  younger than 24 hours. The 7 newest files are kept, of either kind.
 - Docker: files appear in `./backups` on the host. Dev: `./data/backups`.
+- Check that a backup is readable (QA #10). This copies it into a throwaway
+  container, so the file itself is not touched; replace `<file>.db` with a
+  name from `./backups`. It prints `ok` when the file is sound:
+  ```bash
+  docker run --rm -v "${PWD}/backups:/backups:ro" alpine sh -c 'apk add -q sqlite && cp /backups/$0 /tmp/check.db && sqlite3 /tmp/check.db PRAGMA\ integrity_check' <file>.db
+  ```
+  Do not open the files in `./backups` directly with a SQLite tool: that
+  leaves `-wal`/`-shm` files next to them.
 - Restore (Docker):
   ```bash
   docker compose down
@@ -180,6 +198,54 @@ the latest file from `./backups`), run `docker compose up -d --build` on the
 VPS, then stop the stack on the PC. On Linux, create the backup folder with
 the container user's ownership: `mkdir backups && sudo chown 1000:1000 backups`.
 
+## 9. Health check
+
+Run these in the repo folder (PowerShell or bash):
+
+| Question | Command | Healthy answer |
+|---|---|---|
+| Is it running? | `docker compose ps` | `Up ...` |
+| Did it restart by itself? | `docker inspect eric-bot-bot-1 --format "{{.RestartCount}} {{.State.StartedAt}}"` | `0`, or a number that did not grow since last time |
+| Any errors? | `docker compose logs --since 24h bot \| Select-String '"level":(50\|60)'` (bash: `grep -E` instead of `Select-String`) | Nothing, or only errors you can explain |
+| Is music still home? | `docker compose logs --since 24h bot \| Select-String '24/7'` | `in 24/7 channel` after each start |
+
+Level 50 is an error and 60 a crash (`uncaught exception`, after which the
+bot shuts down and Docker starts it again). A crash line names its cause;
+report it with the lines around it.
+
+## 10. Hardening tests (phase E6)
+
+Both tests run against the Docker bot on the real server, after the latest
+`main` is deployed (§7).
+
+### 24-hour test
+
+1. Deploy (§7) and note the time and `RestartCount` (§9).
+2. Make sure there is something to do: 24/7 music on (`/join`), a reminder
+   for the next day (`/remind`), the AI and the other modules on.
+3. Leave the PC alone for 24 hours (no sleep, see §5).
+4. Afterwards, run the health check (§9) and in Discord `/status`, `/ping`,
+   `/play`, `/reminders lihat`.
+
+Pass: `RestartCount` unchanged, no unexplained level 50/60 lines, the
+reminder arrived on time, music is still in its 24/7 channel, all commands
+answer, and a `daily backup written` line appeared (or a backup younger than
+24 hours already existed).
+
+### PC restart test (QA #11)
+
+1. Set a reminder for 10 minutes ahead. With 24/7 music on and songs in the
+   queue, restart Windows (Start → Power → Restart) and sign in again.
+2. Without typing any command, wait up to 5 minutes after Docker Desktop is
+   up.
+
+Pass: `docker compose ps` shows the bot `Up`, the logs show
+`connected to Discord`, `guild ready` per server and `in 24/7 channel`, the
+music continues from its queue, and a reminder that fell due while the PC
+was off arrives with a "Terlambat …" note. For a longer outage (QA #11 says
+one hour), stop the bot with `docker compose down`, wait, then
+`docker compose up -d`.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -192,6 +258,8 @@ the container user's ownership: `mkdir backups && sudo chown 1000:1000 backups`.
 | Slash commands missing | They register per server at start; check the bot was invited with `applications.commands` |
 | A module shows ⚠️ in `/status` | Its env variables are missing (the reason is shown) |
 | Error with a code like `a1b2c3d4` | Search the logs for that code |
+| Bot offline after the PC restarted | Sign in to Windows; Docker Desktop starts only then (§5). Then `docker compose ps` |
+| `uncaught exception` in the logs | The bot crashed and Docker restarted it. The line names the cause; report it (with the lines around it) as a bug |
 | `/play`: "YouTube sedang meminta login" | YouTube blocks the bot's IP for a while. Rebuild for the newest yt-dlp (§7); SoundCloud (`/play sc …`) keeps working. If it lasts, see SPEC §10 (PO token, cookies of a spare Google account) |
 | AI: "API key atau model Gemini salah" | `GEMINI_API_KEY` is wrong or revoked, or `GEMINI_MODEL` names a model that no longer exists. Check the log line `AI answer failed`, fix `.env`, restart |
 | AI: "kebanyakan pertanyaan (batas Gemini tercapai)" | Every model in `GEMINI_MODEL` hit the key's rate limit or daily quota (free tier). It recovers by itself; members' own quotas are not reduced. Adding another model to the list helps |
