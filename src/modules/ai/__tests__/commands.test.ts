@@ -8,6 +8,7 @@ import {
 } from '#core/testing';
 import type { Guild, Message } from 'discord.js';
 import { describe, expect, it, vi } from 'vitest';
+import { aimodeCommand } from '../commands/aimode.js';
 import { askCommand } from '../commands/ask.js';
 import { forgetCommand } from '../commands/forget.js';
 import { summaryCommand } from '../commands/summary.js';
@@ -191,6 +192,58 @@ describe('/forget', () => {
     const again = s.context();
     await forgetCommand.execute(again);
     expect(replyText(again.replies[0])).toMatch(/belum mengingat/);
+  });
+});
+
+describe('/aimode', () => {
+  const rows = (s: ReturnType<typeof setup>) =>
+    s.module.db.prepare('SELECT COUNT(*) AS n FROM ai_memories').get() as { n: number };
+
+  it('is for admins and shows the mode and the choices of this bot', async () => {
+    expect(aimodeCommand.access).toBe('admin');
+    const s = setup(KAZAWA);
+    const ctx = s.context();
+    await aimodeCommand.execute(ctx);
+    const text = replyText(ctx.replies[0]);
+    expect(text).toMatch(/Mode AI di server ini: `stateless`/);
+    expect(text).toMatch(/`short`/);
+    expect(text).not.toMatch(/`persistent`/);
+  });
+
+  it('switches mode and deletes the memory kept so far', async () => {
+    const s = setup(KAZAWA);
+    await aimodeCommand.execute(s.context({ mode: opt.string('short') }));
+    await askCommand.execute(s.context({ pertanyaan: opt.string('halo') }));
+    expect(rows(s).n).toBeGreaterThan(0);
+
+    const ctx = s.context({ mode: opt.string('stateless') });
+    await aimodeCommand.execute(ctx);
+    expect(replyText(ctx.replies[0])).toMatch(/sekarang `stateless`[\s\S]*sudah dihapus/);
+    expect(s.module.guilds.get(TEST_GUILD_ID)?.aiMode).toBe('stateless');
+    expect(rows(s).n).toBe(0);
+  });
+
+  it('refuses a mode the bot does not allow (persistent in Kazawa)', async () => {
+    const s = setup(KAZAWA);
+    const ctx = s.context({ mode: opt.string('persistent') });
+    await aimodeCommand.execute(ctx);
+    expect(replyText(ctx.replies[0])).toMatch(/`persistent` tidak tersedia di Kazawa/);
+    expect(aiFor(s.module).mode(s.module.guilds.get(TEST_GUILD_ID)!)).toBe('stateless');
+  });
+
+  it('says so when the mode is already set', async () => {
+    const s = setup(ERIC);
+    const ctx = s.context({ mode: opt.string('persistent') });
+    await aimodeCommand.execute(ctx);
+    expect(replyText(ctx.replies[0])).toMatch(/sudah `persistent`/);
+  });
+
+  it('turning AI off makes /ask refuse', async () => {
+    const s = setup(KAZAWA);
+    await aimodeCommand.execute(s.context({ mode: opt.string('off') }));
+    const ask = s.context({ pertanyaan: opt.string('halo') });
+    await askCommand.execute(ask);
+    expect(s.provider.generate).not.toHaveBeenCalled();
   });
 });
 

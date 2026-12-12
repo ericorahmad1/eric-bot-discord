@@ -254,6 +254,7 @@ Bot bisa menjawab pertanyaan dan meringkas obrolan dengan AI (Google Gemini).
 | Balas (reply) jawaban bot | Pertanyaan lanjutan |
 | `/summary` atau `!ringkas` | Ringkas 50 pesan terakhir di channel ini (`/summary jumlah:100` untuk sampai 100) |
 | `/forget` (mod ke atas) | Hapus ingatan AI di channel ini |
+| `/aimode` (admin) | Lihat mode ingatan AI. Eric Bot hanya punya mode `persistent` |
 
 - Bot **mengingat percakapan per channel**: kira-kira 50 pesan terakhir,
   ditambah ringkasan obrolan yang lebih lama. Ingatan dihapus otomatis setelah

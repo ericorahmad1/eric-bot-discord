@@ -1,5 +1,14 @@
-import { chunkText } from '#core';
+import { chunkText, type AiMode } from '#core';
 import type { Guild } from 'discord.js';
+import { MEMORY } from './service.js';
+
+/** What each memory mode means, for /aimode (SPEC §4). */
+export const MODE_INFO: Record<AiMode, string> = {
+  off: 'AI mati di server ini',
+  stateless: 'tanpa ingatan: setiap pertanyaan dijawab tersendiri, kecuali membalas jawaban bot',
+  short: `ingat ${MEMORY.short.turns} pesan terakhir per channel, dihapus setelah 24 jam`,
+  persistent: `ingat ${MEMORY.persistent.turns} pesan terakhir per channel plus ringkasan, disimpan 90 hari`,
+};
 
 /** Long answers are split into at most this many messages. */
 const MAX_MESSAGES = 4;

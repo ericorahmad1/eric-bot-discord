@@ -1,6 +1,7 @@
 import { defineModule } from '#core';
 import { PermissionFlagsBits } from 'discord.js';
 import { z } from 'zod';
+import { aimodeCommand } from './commands/aimode.js';
 import { askCommand } from './commands/ask.js';
 import { forgetCommand } from './commands/forget.js';
 import { summaryCommand } from './commands/summary.js';
@@ -28,7 +29,7 @@ export default defineModule({
       .default(DEFAULT_MODELS),
   }),
   migrations,
-  commands: [askCommand, summaryCommand, forgetCommand],
+  commands: [askCommand, summaryCommand, forgetCommand, aimodeCommand],
   conversation: converse,
   jobs,
 });

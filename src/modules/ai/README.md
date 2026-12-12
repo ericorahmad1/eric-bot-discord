@@ -10,6 +10,7 @@ channel's conversation. Phase E4 (SPEC §11).
 | `/ask pertanyaan` (`!ask`, `!tanya`)         | everyone                     | Answers with the persona and the channel's memory                                    |
 | `/summary [jumlah]` (`!summary`, `!ringkas`) | `BotConfig.ai.summaryAccess` | Summarises the last messages of this channel (5–100, capped by `summaryMaxMessages`) |
 | `/forget` (`!forget`, `!lupakan`)            | mod                          | Deletes the AI memory and summary of this channel                                    |
+| `/aimode [mode]` (`!aimode`, `!modeai`)      | admin                        | Shows the guild's memory mode, or sets one of `BotConfig.ai.allowedModes`            |
 
 Talking to the bot also works without a command (core `conversation` hook):
 
@@ -23,6 +24,10 @@ When AI is `off` for the guild, a mention falls back to the greeting.
 The guild's `guild_configs.ai_mode` is used only if `BotConfig.ai.allowedModes`
 lists it; otherwise `BotConfig.ai.defaultMode`. So `persistent` exists only
 where the bot allows it (Eric Bot).
+
+`/aimode` lists the modes this bot allows and refuses the others (e.g.
+`persistent` in Kazawa Bot). Changing the mode deletes every stored turn and
+summary of the guild, so nothing kept under the old mode outlives the change.
 
 | Mode         | Kept                                                  | Context sent                              |
 | ------------ | ----------------------------------------------------- | ----------------------------------------- |
@@ -57,9 +62,9 @@ If summarising fails, turns beyond 80 are dropped without a summary.
 
 ## Environment
 
-| Variable         | Required | Description                                |
-| ---------------- | -------- | ------------------------------------------ |
-| `GEMINI_API_KEY` | yes      | Google AI Studio key. Missing → module off |
+| Variable         | Required | Description                                                                                                                |
+| ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY` | yes      | Google AI Studio key. Missing → module off                                                                                 |
 | `GEMINI_MODEL`   | no       | One model or a comma-separated list tried in order. Default `gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite` |
 
 ### Model fallback

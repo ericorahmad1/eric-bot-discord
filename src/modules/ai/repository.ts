@@ -110,6 +110,19 @@ export class AiRepository {
     })();
   }
 
+  /** Mode change: every channel's turns and summaries in the guild. Returns rows removed. */
+  forgetGuild(guildId: string): number {
+    return this.db.transaction(() => {
+      const turns = this.db
+        .prepare('DELETE FROM ai_memories WHERE guild_id = ?')
+        .run(guildId).changes;
+      const summaries = this.db
+        .prepare('DELETE FROM ai_summaries WHERE guild_id = ?')
+        .run(guildId).changes;
+      return turns + summaries;
+    })();
+  }
+
   /** /forget: the channel's turns and summary. Returns how many turns were removed. */
   forget(guildId: string, channelId: string): number {
     return this.db.transaction(() => {
