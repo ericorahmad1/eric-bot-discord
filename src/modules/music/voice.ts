@@ -139,6 +139,12 @@ export class VoiceService {
   private watch(guildId: string, connection: VoiceConnection): void {
     if (this.watched.has(connection)) return;
     this.watched.add(connection);
+    // Without a listener, an 'error' event (e.g. a failed DNS lookup of the voice server
+    // while the network is down) is thrown and takes the whole bot down. The library
+    // reconnects by itself; a lost connection then goes through 'disconnected' below.
+    connection.on('error', (error) => {
+      this.ctx.logger.warn({ err: error, guildId }, 'voice connection error');
+    });
     connection.on(VoiceConnectionStatus.Disconnected, () => {
       // Discord often recovers by itself (e.g. after the bot was moved); give it a moment.
       Promise.race([

@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.17.1)
+- **music**: a voice connection error (e.g. the voice server's DNS lookup failing while the network is down) is logged as `voice connection error` instead of crashing the bot. `@discordjs/voice` emits `error` on the connection, and without a listener Node turns it into an uncaught exception, which shut the bot down (seen in production when the PC lost power). The library reconnects by itself; a connection that stays lost goes back to the 24/7 channel as before.
+
 ### Shared (v0.17.0)
 - New module **webhooks** (🔗 Webhook), phase E5: named outgoing triggers, admin and slash only. `/trigger tambah nama url [keterangan]` (max 25, https only unless `WEBHOOK_ALLOW_HTTP=true`), `/trigger kirim nama [pesan]` POSTs JSON (trigger, message, guild, channel, user, bot, time) signed with HMAC-SHA256 of `<timestamp>.<body>` (`x-signature-timestamp`, `x-signature-256`), no redirects, 10 s timeout, and shows the HTTP result and a short text answer; `/trigger lihat` (URLs masked), `/trigger hapus`. Needs `WEBHOOK_SIGNING_SECRET` (≥ 32 characters); off without it. Manual triggers only. No table; invite permissions unchanged. SPEC rev 5.22.
 
