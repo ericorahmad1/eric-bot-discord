@@ -51,6 +51,8 @@ export interface ComponentContext {
   readonly guildConfig: GuildConfig;
   /** Parts of the custom id after `module:id:`. */
   readonly data: readonly string[];
+  /** Whether the clicker has at least this access level, for buttons open to some members only. */
+  readonly canUse: (level: AccessLevel) => boolean;
 }
 
 /** Handles buttons and select menus whose custom id is `<module>:<id>[:data...]`. */
