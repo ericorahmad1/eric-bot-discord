@@ -468,8 +468,8 @@ yt-dlp diperbarui otomatis oleh bot. Bila musik berhenti berfungsi: cek log, per
 | **E4. AI** | eric-bot | ✅ Gemini, semua mode memori (diuji juga `stateless`/`short` lewat config), kuota, `/ask` `/summary` `/forget`, mention & reply ke bot (rev 5.16) | QA #4 (bagian Eric), #6 |
 | **E5. Komunitas & Personal** | eric-bot | Urutan (rev 5.18): `reminders` ✅ → `voicetracker` ✅ → `tempvoice` ✅ → `tickets` ✅ → `codehelper` ✅ → `webhooks` ✅ (uji ke n8n asli menyusul), satu PR per modul | Modul bisa di-toggle & berfungsi |
 | **E6. Hardening Eric** | eric-bot | OPERATIONS & USER_GUIDE lengkap ✅ (cek kesehatan & langkah uji: OPERATIONS §9–§10), uji 24 jam di Docker lokal, uji restart PC | Berjalan 24 jam tanpa intervensi, pulih otomatis setelah PC restart (QA #10, #11) |
-| **K1. Bootstrap Kazawa** | kazawa-bot | Repo baru dari kode bersama, `scripts/sync-shared.ts`, `bot.config.ts` Kazawa, README & USER_GUIDE Kazawa; musik: DJ role / vote-skip (§4) sebagai `BotConfig.music`, batas lagu Kazawa | Kazawa online di server test dengan semua modul bersama; `shared.lock` kedua repo sama; QA #4 (bagian Kazawa) |
-| **K2. Streaming** | kazawa-bot | Modul `streams` (TikTok utama, YouTube opsional; rev 5.24): notifikasi live & upload, role "Sedang Live", jadwal stream + Discord Scheduled Event | QA #8, #9 |
+| **K1. Bootstrap Kazawa** | kazawa-bot | Repo baru dari kode bersama, `scripts/sync-shared.ts` ✅ (Shared v0.18.0, dibuat di eric-bot), `bot.config.ts` Kazawa, README & USER_GUIDE Kazawa; musik: DJ role / vote-skip (§4) sebagai `BotConfig.music`, batas lagu Kazawa | Kazawa online di server test dengan semua modul bersama; `shared.lock` kedua repo sama; QA #4 (bagian Kazawa) |
+| **K2. Streaming** | kazawa-bot | Modul `streams`: notifikasi live & upload, role "Sedang Live", jadwal stream + Discord Scheduled Event | QA #8, #9 |
 | **K3. Hardening Kazawa** | kazawa-bot | Uji 24 jam kedua bot bersamaan di Docker lokal | Kedua bot stabil berdampingan |
 | **V. Migrasi VPS** *(saat VPS tersedia)* | keduanya | Pindahkan stack & data sesuai §14.2 | Bot berjalan di VPS; stack di PC dimatikan |
 

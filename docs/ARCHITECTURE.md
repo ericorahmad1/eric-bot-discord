@@ -133,7 +133,9 @@ Shared code reads `ctx.botConfig` and never checks the bot's name.
 Eric Bot and Kazawa Bot are separate repositories with identical shared code.
 `shared.lock` stores a version and a hash of the shared paths; CI fails if the
 code changed without `pnpm shared:bump`. The other repository then copies the
-shared paths (`pnpm sync-shared`, added with Kazawa Bot).
+shared paths with `pnpm sync-shared ../<repo> [--dry-run]`, which refuses
+unbumped or older code, leaves bot-only modules alone, and re-checks the hash.
+The result is opened as a PR `chore(shared): sync vX.Y.Z from <repo>`.
 
 ## Enforcement
 
