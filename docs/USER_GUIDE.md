@@ -383,6 +383,28 @@ Member perlu izin **Send Messages in Threads** di channel tiket agar bisa
 menulis di tiketnya. Yang punya izin **Manage Threads** bisa melihat semua
 tiket.
 
+## Saran thread untuk kode
+
+Fitur untuk server IT, **mati bawaan** (nyalakan dengan `/setup modul`).
+Kalau kamu mengirim blok kode panjang (diapit ```` ``` ````, bawaan 25 baris
+atau lebih), bot menawarkan untuk membahasnya di thread:
+
+- **🧵 Buat thread**: thread dibuat dari pesanmu, dan pembahasan lanjut di sana.
+- **Abaikan**: tawarannya dihapus. Tawaran yang tidak dijawab hilang sendiri
+  setelah 10 menit.
+
+Hanya penulis kode (dan mod ke atas) yang bisa menekan tombolnya. Tawaran
+muncul paling banyak sekali per 5 menit per orang di satu channel, dan tidak
+muncul untuk perintah bot seperti `!ask`.
+
+**Admin** mengatur fitur ini dengan:
+
+| Perintah | Fungsi |
+|---|---|
+| `/codehelper baris jumlah` | Jumlah baris yang memunculkan tawaran (5–500) |
+| `/codehelper channel channel aktif` | Pantau atau berhenti memantau satu channel; tanpa daftar = semua text channel |
+| `/codehelper lihat` | Pengaturan saat ini |
+
 ## Voice 24 jam (owner, admin, mod)
 
 Bot bisa diam di voice channel **24 jam**, juga saat channel kosong. Setelah

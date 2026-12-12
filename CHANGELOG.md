@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.16.0)
+- New module **codehelper** (💻 Saran Thread Kode), phase E5, **off by default**: a message with a fenced code block of at least 25 lines (`/codehelper baris`) in a watched text channel (`/codehelper channel`; none = all) gets a reply with **🧵 Buat thread** (public thread on the message, author pinged there) and **Abaikan**, usable by the author and mods. At most one offer per member per channel per 5 minutes, ignored offers removed after 10 minutes; prefix commands and bot mentions are skipped. No table. Invite permissions unchanged. SPEC rev 5.21.
+
 ### Shared (v0.15.0)
 - New module **tickets** (🎫 Tiket), phase E5: a panel button (`/tiket channel`) or `/tiket buka [alasan]` opens a private thread in the ticket channel with the opener and a ping to the staff role (`/tiket staff`, default the mod role); one open ticket per member (a member with one gets a link back, an auto-archived one is unarchived). The opener or staff closes it with the button or `/tiket tutup` (locked and archived), and may add members with `/tiket tambah`; `/tiket lihat` (mod) lists open tickets. A deleted thread closes its ticket; a deleted channel turns the feature off. Table `tickets` (SPEC §9 without `category`, plus `number`, `closed_by`). Invite permissions unchanged (thread permissions were already requested). SPEC rev 5.20.
 - Core: `ComponentContext.canUse(level)`, so a button can check the clicker's access level like `CommandContext.canUse`.

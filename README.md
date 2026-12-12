@@ -19,7 +19,8 @@ and with a text prefix (`!help`), from a single definition.
 | `voicetracker` | `/voicetime`: how long members spend in voice (180 days, AFK channel excluded) | ✅ E5 |
 | `tempvoice` | Join to Create: a hub voice channel makes a channel per member, deleted when empty (`/vc`, `/tempvoice`) | ✅ E5 |
 | `tickets` | Help tickets as private threads with staff, from a panel button or `/tiket buka` | ✅ E5 |
-| `codehelper`, `webhooks` | Community & personal tools | E5 |
+| `codehelper` | For IT servers (off by default): offers a thread for messages with long code blocks | ✅ E5 |
+| `webhooks` | Outgoing webhooks (n8n) | E5 |
 
 A sister bot for a public community, Kazawa Bot, will share the same
 framework and modules (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
