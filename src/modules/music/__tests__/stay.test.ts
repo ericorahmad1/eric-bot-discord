@@ -14,9 +14,9 @@ const voice = vi.hoisted(() => {
   interface FakeConnection {
     joinConfig: { guildId: string; channelId: string };
     state: { status: string };
-    on: (event: string, handler: () => void) => void;
+    on: (event: string, handler: (...args: unknown[]) => void) => void;
     destroy: () => void;
-    handlers: Map<string, () => void>;
+    handlers: Map<string, (...args: unknown[]) => void>;
   }
   const control = { failJoin: false };
   return {
@@ -295,5 +295,16 @@ describe('after a restart', () => {
     voice.control.failJoin = false;
     await vi.advanceTimersByTimeAsync(timing.rejoinMs[0]!);
     expect(voice.connections.get(TEST_GUILD_ID)?.joinConfig.channelId).toBe(HOME);
+  });
+
+  it('logs voice connection errors instead of crashing', async () => {
+    const w = world();
+    await w.command(joinCommand);
+    const connection = voice.connections.get(TEST_GUILD_ID)!;
+    // EventEmitter throws an 'error' event that has no listener (uncaught exception).
+    const onError = connection.handlers.get('error');
+    expect(onError).toBeDefined();
+    expect(() => onError!(new Error('getaddrinfo ENOTFOUND voice.example'))).not.toThrow();
+    expect(voice.connections.get(TEST_GUILD_ID)?.state.status).toBe('ready');
   });
 });
