@@ -320,6 +320,37 @@ Bot mencatat berapa lama member berada di voice channel.
 - Kalau bot restart, member yang masih di channel yang sama tetap dihitung
   tanpa putus.
 
+## Voice sementara
+
+Masuk ke voice channel **hub** (diatur admin), lalu bot otomatis membuatkan
+voice channel milikmu sendiri dan memindahkanmu ke sana. Channel itu dihapus
+begitu kosong.
+
+| Perintah | Fungsi |
+|---|---|
+| `/vc nama nama` | Ganti nama channel-mu (Discord hanya mengizinkan 2 kali per 10 menit) |
+| `/vc limit jumlah` | Batas orang, 0 = tanpa batas |
+| `/vc kunci` | Kunci channel; hanya yang ada di dalam saat itu yang bisa masuk lagi |
+| `/vc buka` | Buka lagi untuk semua orang |
+| `/vc ambil` | Ambil alih channel kalau pemiliknya sudah keluar |
+
+- Jalankan `/vc` saat kamu ada di dalam voice sementaramu.
+- Hanya pemilik (dan mod ke atas) yang bisa mengubah channel.
+- Setiap orang punya satu channel. Kalau kamu masuk ke hub lagi, kamu
+  dipindahkan kembali ke channel-mu.
+
+**Admin** mengatur fitur ini dengan:
+
+| Perintah | Fungsi |
+|---|---|
+| `/tempvoice hub channel` | Pilih voice channel hub (kosongkan untuk mematikan) |
+| `/tempvoice nama template` | Nama channel baru; `{nama}` diganti nama pemiliknya. Bawaan `🔊 {nama}` |
+| `/tempvoice limit jumlah` | Batas orang bawaan untuk channel baru |
+| `/tempvoice lihat` | Pengaturan saat ini dan daftar channel yang aktif |
+
+Channel baru dibuat di kategori yang sama dengan hub dan mengikuti izin
+kategori itu.
+
 ## Voice 24 jam (owner, admin, mod)
 
 Bot bisa diam di voice channel **24 jam**, juga saat channel kosong. Setelah

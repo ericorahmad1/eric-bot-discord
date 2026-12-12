@@ -17,7 +17,8 @@ and with a text prefix (`!help`), from a single definition.
 | `ai` | `/ask`, `@bot` questions and replies, `/summary`, `/forget`, with per-channel memory (Gemini) | ✅ E4 |
 | `reminders` | `/remind`, `/reminders`: personal reminders, delivered in the channel (or by DM) | ✅ E5 |
 | `voicetracker` | `/voicetime`: how long members spend in voice (180 days, AFK channel excluded) | ✅ E5 |
-| `tickets`, `tempvoice`, `codehelper`, `webhooks` | Community & personal tools | E5 |
+| `tempvoice` | Join to Create: a hub voice channel makes a channel per member, deleted when empty (`/vc`, `/tempvoice`) | ✅ E5 |
+| `tickets`, `codehelper`, `webhooks` | Community & personal tools | E5 |
 
 A sister bot for a public community, Kazawa Bot, will share the same
 framework and modules (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).

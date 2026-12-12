@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.14.0)
+- New module **tempvoice** (🔊 Voice Sementara), phase E5: joining the hub voice channel makes a channel for the member in the hub's category (category permissions, owner may always connect) and moves them in; one channel per member, deleted when only bots or nobody is left. Admin: `/tempvoice lihat/hub/nama/limit`. Owner (or mod+): `/vc nama/limit/kunci/buka`; anyone inside: `/vc ambil` once the owner left. Sweep at start and every 5 minutes; a deleted hub turns the feature off. Table `tempvoice_channels`. Permissions Manage Channels, Move Members, Manage Roles: Eric's invite becomes `1494971051158` (adds Move Members). SPEC rev 5.19.
+
 ### Shared (v0.13.0)
 - New module **voicetracker** (🎙️ Waktu Voice), phase E5: `/voicetime [member]` (`!voicetime`, `!waktuvoice`), open to everyone: today (guild time zone), 7/30/180 days, sessions, most used channel, current channel, last 5 sessions. Joins, moves and leaves are recorded from `voiceStateUpdate`; bots and the AFK channel are not counted. A startup sync ends sessions left open by a restart at the last heartbeat; `voicetracker-sync` (every minute) repairs missed events and ends sessions where the module is off; `voicetracker-cleanup` deletes sessions older than 180 days. Tables `voicetracker_sessions`, `voicetracker_heartbeat`. Invite permissions unchanged.
 
