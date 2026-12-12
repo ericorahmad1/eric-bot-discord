@@ -2,6 +2,7 @@ import { runBot } from '#core';
 import { botConfig } from './bot.config.js';
 import ai from './modules/ai/index.js';
 import audit from './modules/audit/index.js';
+import codehelper from './modules/codehelper/index.js';
 import management from './modules/management/index.js';
 import moderation from './modules/moderation/index.js';
 import music from './modules/music/index.js';
@@ -30,5 +31,6 @@ await runBot({
     voicetracker,
     tempvoice,
     tickets,
+    codehelper,
   ],
 });
