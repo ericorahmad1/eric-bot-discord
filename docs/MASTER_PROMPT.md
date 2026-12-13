@@ -1,4 +1,4 @@
-# MASTER PROMPT
+# MASTER PROMPT — Eric Bot
 
 Dua template: **A** untuk mengerjakan fase dari SPEC §15, **B** untuk menambah atau mengubah fitur setelah fase awal selesai. Setelah Fase 1, aturan tetap di bawah juga tercantum di `CLAUDE.md`, jadi prompt cukup berisi bagian "tugas".
 
@@ -6,15 +6,15 @@ Dua template: **A** untuk mengerjakan fase dari SPEC §15, **B** untuk menambah 
 
 ## A. Prompt fase
 
-Kamu mengimplementasikan bot Discord Eric Bot & Kazawa Bot (repo `eric-bot` dan `kazawa-bot`, dengan kode bersama yang identik) sesuai `docs/SPEC.md`. Dokumen itu satu-satunya sumber kebenaran: baca bagian yang relevan sebelum menulis kode, dan jangan menambahkan fitur di luar lingkup fase.
+Kamu mengimplementasikan Eric Bot (repo `eric-bot`, kode bersamanya identik dengan `kazawa-bot`) sesuai `docs/SPEC.md` di repo ini. Dokumen itu satu-satunya sumber kebenaran untuk lingkup Eric Bot (Kazawa Bot punya SPEC dan MASTER_PROMPT sendiri di repo kazawa-bot): baca bagian yang relevan sebelum menulis kode, dan jangan menambahkan fitur di luar lingkup fase.
 
-**Kerjakan Fase `<E1…E6 | K1…K3>`** sesuai tabel di SPEC §15. Pecah menjadi beberapa PR bila lebih dari satu modul (SPEC §18.1).
+**Kerjakan Fase `<E1…E6 | V>`** sesuai tabel di SPEC §15. Pecah menjadi beberapa PR bila lebih dari satu modul (SPEC §18.1).
 
 ## B. Prompt fitur baru
 
-Tambahkan/ubah fitur **`<deskripsi singkat>`** di repo **`<eric-bot | kazawa-bot>`**, sebagai modul **`<bersama | khusus bot>`**.
+Tambahkan/ubah fitur **`<deskripsi singkat>`** di Eric Bot, sebagai modul **`<bersama | khusus Eric>`**.
 
-1. Usulkan dulu perubahan SPEC (baris di §5 + subbagian singkat) atau isi README modul untuk fitur kecil, lalu tunggu persetujuan.
+1. Usulkan dulu perubahan SPEC Eric (baris di §5 + subbagian singkat) atau isi README modul untuk fitur kecil, lalu tunggu persetujuan. Jangan mengubah SPEC Kazawa kecuali perilaku Kazawa Bot ikut berubah (SPEC §17.5).
 2. Ikuti `docs/ADDING_A_MODULE.md`: `pnpm new:module`, service + test, command/event/job, migrasi baru bila perlu, daftarkan di `src/index.ts`. Bila kode bersama berubah, naikkan versi di `shared.lock` dan sinkronkan ke repo lain (SPEC §17.5).
 3. Kerjakan di branch `feat/<modul>-<ringkas>`, akhiri dengan `pnpm check` lulus, langkah uji manual di server test, lalu buka PR. Jangan merge.
 
@@ -36,4 +36,4 @@ Tambahkan/ubah fitur **`<deskripsi singkat>`** di repo **`<eric-bot | kazawa-bot
 12. Git: branch per perubahan, Conventional Commits dengan scope = nama modul, satu PR per modul, versi `shared.lock` dinaikkan setiap kali kode bersama berubah. Claude tidak melakukan merge (SPEC §18).
 13. Repo publik (README/kode/komentar berbahasa Inggris, USER_GUIDE berbahasa Indonesia): tidak boleh ada token, guild ID, user ID, atau data pribadi di kode, test, maupun contoh.
 14. Setiap PR diakhiri dengan `pnpm check` lulus, README modul + `docs/USER_GUIDE.md` / `docs/OPERATIONS.md` diperbarui, dan langkah uji manual di server test sesuai QA SPEC §16.
-15. Jika versi library atau perilaku API Discord/yt-dlp/Gemini/YouTube/Twitch berbeda dari SPEC, berhenti dan laporkan. Jangan menebak.
+15. Jika versi library atau perilaku API Discord/yt-dlp/Gemini/YouTube berbeda dari SPEC, berhenti dan laporkan. Jangan menebak.

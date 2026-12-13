@@ -1,8 +1,8 @@
-# SPEC — Eric Bot & Kazawa Bot (v1)
+# SPEC — Eric Bot (v1)
 
 > Satu-satunya sumber kebenaran untuk proyek ini. Menggantikan `Blueprint Arsitektur & Spesifikasi Bot Discord Multi-Server.pdf` dan `gemini-code-1796818717583.md`. Jika ada konflik, dokumen ini yang berlaku.
 >
-> Revisi 5 · 2026-12-10 — **2 repo** (`eric-bot` lebih dulu, lalu `kazawa-bot`) dengan kode bersama yang identik. Riwayat lengkap perubahan plan ada di §19.
+> Revisi 6 · 2026-12-13 — dokumen ini hanya mengatur **Eric Bot**. Kazawa Bot punya SPEC sendiri di repo kazawa-bot ([SPEC Kazawa](https://github.com/ericorahmad1/Kazawa-bot-discord/blob/main/docs/SPEC.md), lokal `../kazawa-bot/docs/SPEC.md`), dengan nomor bagian yang sama. Kode bersama tetap identik di kedua repo (§17.5). Riwayat lengkap perubahan plan ada di §19.
 
 ---
 
@@ -12,10 +12,10 @@
 |---|---|---|
 | D1 | Jumlah bot | **2 aplikasi Discord**: Eric Bot dan Kazawa Bot. Tidak ada bot staging terpisah. |
 | D2 | Eric Bot | Bot personal **BaseCamp Erico** saja. Dipakai teman yang sudah join server, ditambah fitur manajemen server. |
-| D3 | Kazawa Bot | Bot utama **[KZF] Kazawa Family** (komunitas + streaming). Bisa diundang ke server lain (mis. Mondaine), jadi pengaturan per server tetap ada. |
+| D3 | Kazawa Bot | Bot saudara untuk **[KZF] Kazawa Family**, dengan repo, aplikasi, dan **SPEC sendiri** ([SPEC Kazawa](https://github.com/ericorahmad1/Kazawa-bot-discord/blob/main/docs/SPEC.md)). Keputusan khusus Kazawa tidak ditulis di sini (rev 6). |
 | D4 | Testing | **Satu server test** + mode dev: proses lokal (`NODE_ENV=development`) hanya merespons di `DEV_GUILD_ID`, sedangkan proses produksi mengabaikan guild tersebut. Token yang dipakai sama. |
 | D5 | Akses manajemen Eric Bot | **Owner (`OWNER_IDS`) + role admin** (`admin_role_id`). Fitur umum terbuka untuk semua member BaseCamp Erico. |
-| D6 | Streaming (Kazawa) | Notifikasi live, notifikasi upload video, role "Sedang Live", jadwal stream. Platform: **TikTok** (utama) dan YouTube (opsional); Twitch tidak dipakai (rev 5.24). Cara mendeteksi live dan upload TikTok diputuskan di awal K2. |
+| D6 | Streaming | Tidak ada di Eric Bot. Modul `streams` khusus Kazawa dan diatur di SPEC Kazawa. |
 | D7 | Hosting | **Sekarang: Docker Compose di PC lokal (Windows + Docker Desktop)** sebagai "produksi". VPS (mis. Sumopod) menyusul dengan `docker-compose.yml` yang sama. Tanpa endpoint HTTPS publik; semua integrasi memakai polling. |
 | D8 | LLM | **Google Gemini** (`@google/genai`) di balik interface `LlmProvider`. |
 | D9 | Antrean musik | Dipersist ke DB dan dipulihkan setelah restart. |
@@ -29,19 +29,19 @@
 
 ---
 
-## 2. Topologi Bot
+## 2. Profil Bot
 
-| | **Eric Bot** (repo `eric-bot`) | **Kazawa Bot** (repo `kazawa-bot`) |
-|---|---|---|
-| Aplikasi Discord | Sudah ada | Buat baru |
-| Server | BaseCamp Erico (+ server test) | [KZF] Kazawa Family, server lain yang diundang (+ server test) |
-| Public Bot (Developer Portal) | **Off**; auto-leave dari guild di luar `ALLOWED_GUILD_IDS` | Off (hanya owner yang bisa mengundang). Dinyalakan bila ingin terbuka. |
-| Pengguna | Semua member BaseCamp Erico (teman) | Member komunitas |
-| Manajemen | Owner + role admin | Permission Discord (Manage Guild / Moderate Members) + role mod yang dikonfigurasi |
-| Memori AI | Persisten per channel | Per guild: `off` / `stateless` (default) / `short` |
-| Modul | Semua modul bersama | Semua modul bersama + suite streaming |
+| | **Eric Bot** (repo `eric-bot`) |
+|---|---|
+| Aplikasi Discord | Sudah ada |
+| Server | BaseCamp Erico (+ server test) |
+| Public Bot (Developer Portal) | **Off**; auto-leave dari guild di luar `ALLOWED_GUILD_IDS` |
+| Pengguna | Semua member BaseCamp Erico (teman) |
+| Manajemen | Owner + role admin |
+| Memori AI | Persisten per channel |
+| Modul | Semua modul bersama (tanpa `streams`) |
 
-Isolasi: masing-masing bot punya **repo, token, file DB, API key, dan proses sendiri**. Kode bersama (`src/core` + modul bersama) identik di kedua repo.
+Isolasi dari Kazawa Bot: **repo, token, file DB, API key, dan proses sendiri**. Kode bersama (`src/core` + modul bersama) identik di kedua repo.
 
 ---
 
@@ -65,22 +65,24 @@ Batasan yang perlu diketahui: Discord mengizinkan beberapa sesi gateway dengan t
 
 ---
 
-## 4. Perilaku per Bot
+## 4. Perilaku Eric Bot
 
-| Aspek | Eric Bot | Kazawa Bot (default per guild, bisa diubah via `/setup`) |
-|---|---|---|
-| Memori AI | Persisten per `(guild, channel)`: 50 giliran + ringkasan bergulir, retensi 90 hari, `/forget` | `stateless` (tidak disimpan). Opsi `short`: 10 giliran, TTL 24 jam. Opsi `off`. |
-| Cooldown AI | 5 detik/user | 30 detik (stateless) / 10 detik (short) |
-| Kuota AI harian | 100 req/user | 20 req/user, 300 req/guild |
-| `/summary` | Semua member (maks. 100 pesan) | Hanya mod/admin (maks. 50 pesan) |
-| Skip musik | Siapa saja yang ada di voice channel bot | DJ role, atau vote mayoritas jika pendengar > 2 |
-| Batas lagu | Antrean maks. 100 lagu, maks. 20 lagu/user, durasi maks. 3 jam, playlist maks. 50 lagu (rev 5.14) | Durasi maks. 15 menit, maks. 10 lagu/user di antrean |
-| Audit pesan dihapus/diedit | Isi pesan disimpan | **Hanya metadata** (isi bisa diaktifkan admin) |
-| Retensi `audit_logs` | 180 hari | 30 hari |
-| Prefix `!` | Selalu aktif | Aktif secara default, bisa dimatikan per guild |
-| Sapaan untuk owner | **"Tuan"** (`persona.ownerTitle`) | Nama tampilan (tanpa gelar) |
-| Bot menyebut dirinya | **"Hamba"** (`persona.selfReference`) | "saya" |
-| Balas mention | `@Bot help` menjalankan perintah; `@Bot` saja dibalas sapaan sesuai waktu (WIB) | Sama |
+Semua nilai ini ada di `src/bot.config.ts`. Default `defineBotConfig` di kode bersama sengaja dibuat aman (mis. tanpa AI `persistent`); Eric menimpanya di sini. Nilai Kazawa ada di SPEC Kazawa §4.
+
+| Aspek | Eric Bot |
+|---|---|
+| Memori AI | Persisten per `(guild, channel)`: 50 giliran + ringkasan bergulir, retensi 90 hari, `/forget` |
+| Cooldown AI | 5 detik/user |
+| Kuota AI harian | 100 req/user |
+| `/summary` | Semua member (maks. 100 pesan) |
+| Skip musik | Siapa saja yang ada di voice channel bot |
+| Batas lagu | Antrean maks. 100 lagu, maks. 20 lagu/user, durasi maks. 3 jam, playlist maks. 50 lagu (rev 5.14) |
+| Audit pesan dihapus/diedit | Isi pesan disimpan |
+| Retensi `audit_logs` | 180 hari |
+| Prefix `!` | Selalu aktif |
+| Sapaan untuk owner | **"Tuan"** (`persona.ownerTitle`) |
+| Bot menyebut dirinya | **"Hamba"** (`persona.selfReference`) |
+| Balas mention | `@Bot help` menjalankan perintah; `@Bot` saja dibalas sapaan sesuai waktu (WIB) |
 
 **Nama bot** diambil dari `displayName` di `bot.config.ts` dan bisa diganti kapan saja (ubah juga nama/avatar di Developer Portal). `id` tetap, supaya database tidak berubah. Mulai E4, mention tanpa perintah bisa diteruskan ke modul AI dengan persona yang sama.
 
@@ -88,62 +90,43 @@ Batasan yang perlu diketahui: Discord mengizinkan beberapa sesi gateway dengan t
 
 ## 5. Matriks Modul
 
-| Modul | Fitur | Eric | Kazawa |
-|---|---|---|---|
-| `core` | `/menu`, `/help`, `/status`, `/ping`, `/setup` | ✔ | ✔ |
-| `moderation` | `/warn`, `/warnings`, `/timeout`, `/kick`, `/ban`, `/purge` | ✔ | ✔ |
-| `management` | `/role add/remove`, `/channel lock/unlock`, `/slowmode`, `/announce` | ✔ | ✔ |
-| `audit` | Pesan dihapus/diedit, join/leave, voice, role/channel, ban | ✔ (isi pesan disimpan) | ✔ (metadata saja) |
-| `welcome` | Pesan sambutan & perpisahan, DM member baru, auto-role (1 role) | ✔ | ✔ |
-| `reactionroles` | Panel tombol role (self-assign): `/rolepanel`, mode bebas / pilih satu | ✔ | ✔ |
-| `streams` | Notifikasi live & upload, role "Sedang Live", jadwal stream | — | ✔ |
-| `music` | `/join` (24/7), `/play`, `/skip`, `/queue`, `/leave`, `/pause`, `/resume`, `/nowplaying`, tombol player | ✔ | ✔ |
-| `ai` | `/ask`, `/summary`, `/forget` | ✔ | ✔ |
-| `tickets` | Tiket via private thread | ✔ | ✔ |
-| `tempvoice` | Join-to-Create voice channel | ✔ | ✔ |
-| `codehelper` | Saran thread untuk blok kode panjang (untuk server IT) | ✔ (opsional) | ✔ (opsional) |
-| `voicetracker` | Riwayat & durasi sesi voice | ✔ | ✔ |
-| `reminders` | `/remind`, `/reminders` | ✔ | ✔ |
-| `webhooks` | Trigger webhook keluar (n8n) | ✔ | ✔ |
+| Modul | Fitur | Eric |
+|---|---|---|
+| `core` | `/menu`, `/help`, `/status`, `/ping`, `/setup` | ✔ |
+| `moderation` | `/warn`, `/warnings`, `/timeout`, `/kick`, `/ban`, `/purge` | ✔ |
+| `management` | `/role add/remove`, `/channel lock/unlock`, `/slowmode`, `/announce` | ✔ |
+| `audit` | Pesan dihapus/diedit, join/leave, voice, role/channel, ban | ✔ (isi pesan disimpan) |
+| `welcome` | Pesan sambutan & perpisahan, DM member baru, auto-role (1 role) | ✔ |
+| `reactionroles` | Panel tombol role (self-assign): `/rolepanel`, mode bebas / pilih satu | ✔ |
+| `music` | `/join` (24/7), `/play`, `/skip`, `/queue`, `/leave`, `/pause`, `/resume`, `/nowplaying`, tombol player | ✔ |
+| `ai` | `/ask`, `/summary`, `/forget` | ✔ |
+| `tickets` | Tiket via private thread | ✔ |
+| `tempvoice` | Join-to-Create voice channel | ✔ |
+| `codehelper` | Saran thread untuk blok kode panjang (untuk server IT) | ✔ (opsional) |
+| `voicetracker` | Riwayat & durasi sesi voice | ✔ |
+| `reminders` | `/remind`, `/reminders` | ✔ |
+| `webhooks` | Trigger webhook keluar (n8n) | ✔ |
 
-Semua modul kecuali `streams` adalah **modul bersama** dan identik di kedua repo. Aktif/tidaknya per server diatur lewat `/setup`. Aturan bentuk modul ada di §17.
+Semua modul di atas adalah **modul bersama** dan identik dengan kazawa-bot. Modul khusus Kazawa (`streams`) tidak ada di repo ini. Aktif/tidaknya per server diatur lewat `/setup`. Aturan bentuk modul ada di §17.
 
 ---
 
-## 6. Suite Streaming (Kazawa Bot)
+## 6. Suite Streaming
 
-> ⚠️ **Rev 5.24:** platform diganti menjadi **TikTok (utama) + YouTube (opsional)**, tanpa Twitch. Bagian ini ditulis ulang di awal K2 setelah cara deteksi TikTok diputuskan owner. Isi di bawah masih rancangan lama (YouTube/Twitch); bagian YouTube tetap berlaku sebagai opsi.
-
-### 6.1 Notifikasi live & upload
-- Langganan per guild di `stream_subscriptions` (`/stream add youtube|twitch <channel>`), masing-masing dengan flag `notify_live` / `notify_upload`, channel tujuan, role ping, dan pesan kustom.
-- **YouTube:** poll RSS `https://www.youtube.com/feeds/videos.xml?channel_id=<id>` setiap 3 menit (gratis, tanpa kuota). Untuk setiap video baru, `videos.list?part=liveStreamingDetails,snippet` (1 unit) dipakai untuk membedakan **live** dari **upload biasa**/premiere. Butuh `YOUTUBE_API_KEY`.
-- **Twitch:** Helix `GET /streams?user_id=...` (batch maks. 100) setiap 2 menit dengan app access token. Butuh `TWITCH_CLIENT_ID/SECRET`. Upload VOD Twitch tidak dinotifikasi di v1.
-- Deduplikasi lewat `last_live_id` / `last_upload_id`. Pesan notifikasi live di-edit menjadi "Stream selesai" saat live berakhir (opsional per langganan).
-
-### 6.2 Role "Sedang Live"
-- Butuh **Presence Intent** (privileged; hanya untuk Kazawa Bot).
-- Saat `presenceUpdate` menunjukkan aktivitas `Streaming`, role `live_role_id` ditambahkan; role dicabut saat aktivitas itu hilang.
-- Hanya berlaku untuk member yang punya `streamer_role_id` (jika di-set) supaya tidak semua member terdeteksi.
-- Disimpan di `live_role_assignments`. Saat bot start, dilakukan rekonsiliasi: role dicabut dari member yang sudah tidak live.
-- ⚠️ Status `Streaming` hanya muncul jika member menghubungkan akun Twitch/YouTube di Discord dan Discord mendeteksi siarannya. Ini batasan dari Discord dan perlu dijelaskan di `docs/USER_GUIDE.md` repo kazawa-bot.
-
-### 6.3 Jadwal stream
-- `/schedule add <judul> <waktu> [platform] [deskripsi]`, `/schedule list`, `/schedule remove`.
-- Saat dibuat: bot membuat **Discord Scheduled Event** (member bisa klik "Interested") dan mengirim pengumuman ke channel stream.
-- Pengingat otomatis X menit sebelum mulai (default 15, bisa diubah) dengan ping role.
-- Zona waktu default **Asia/Jakarta** (bisa diubah per guild).
+Tidak ada di Eric Bot. Rancangan streaming (TikTok utama, YouTube opsional, tanpa Twitch) dipindah ke [SPEC Kazawa](https://github.com/ericorahmad1/Kazawa-bot-discord/blob/main/docs/SPEC.md) §6 (rev 6).
 
 ---
 
 ## 7. Gateway Intents & Permission
 
 ### Intents
-| Intent | Eric | Kazawa | Untuk |
-|---|---|---|---|
-| Guilds, GuildMessages, GuildVoiceStates, GuildModeration, GuildMessageReactions, GuildScheduledEvents | ✔ | ✔ | Dasar, audit, musik, jadwal |
-| MessageContent* | ✔ | ✔ | Prefix `!`, audit isi pesan, codehelper |
-| GuildMembers* | ✔ | ✔ | Welcome, auto-role, audit join/leave |
-| GuildPresences* | — | ✔ | Role "Sedang Live" |
+| Intent | Untuk |
+|---|---|
+| Guilds, GuildMessages, GuildVoiceStates, GuildModeration, GuildMessageReactions, GuildScheduledEvents | Dasar, audit, musik |
+| MessageContent* | Prefix `!`, audit isi pesan, codehelper |
+| GuildMembers* | Welcome, auto-role, audit join/leave |
+
+Eric Bot tidak memakai GuildPresences.
 
 \*privileged, harus diaktifkan di Developer Portal. Untuk bot di bawah 100 server cukup diaktifkan, tanpa verifikasi.
 
@@ -156,11 +139,10 @@ Partials: `Message`, `Channel`, `Reaction`, `GuildMember`.
 | moderation / management | Moderate Members, Kick Members, Ban Members, Manage Messages, Manage Roles, Manage Channels, Mention Everyone (`/announce` ping @everyone) |
 | audit | View Audit Log |
 | music | Connect, Speak, Use Voice Activity |
-| streams | Manage Roles (role live), Create Events + Manage Events (jadwal), Mention Everyone (hanya jika ping role tidak bisa di-mention) |
 | tempvoice | Manage Channels, Move Members, Manage Roles (izin di channel buatannya, rev 5.19) |
 | tickets / codehelper | Create Public/Private Threads, Send Messages in Threads, Manage Threads |
 
-Role bot harus berada **di atas** role yang dikelolanya (welcome, live role, reaction roles). `/status` menampilkan peringatan jika posisi role bot terlalu rendah.
+Role bot harus berada **di atas** role yang dikelolanya (welcome, reaction roles). `/status` menampilkan peringatan jika posisi role bot terlalu rendah.
 
 ---
 
@@ -188,20 +170,20 @@ interface BotCommand {
 - Default `allowedMentions: { parse: [], repliedUser: false }`.
 
 ### 8.2 Level akses
-| Level | Eric Bot | Kazawa Bot |
-|---|---|---|
-| `everyone` | Semua member | Semua member |
-| `mod` | Role admin atau owner | `mod_role_id`, atau permission Moderate Members |
-| `admin` | Role admin atau owner | Permission Manage Guild |
-| `owner` | `OWNER_IDS` | `OWNER_IDS` |
+| Level | Eric Bot |
+|---|---|
+| `everyone` | Semua member |
+| `mod` | Role admin atau owner |
+| `admin` | Role admin atau owner |
+| `owner` | `OWNER_IDS` |
 
 Router: filter guild (mode dev) → modul aktif → level akses → permission bot → cooldown/kuota → `execute`, dibungkus error boundary.
 
 ### 8.3 Registrasi slash command
-Per-guild untuk kedua bot. Sync ulang saat bot start, saat `guildCreate`, dan setelah `/setup` mengubah modul. Command dengan level `mod/admin` diberi `default_member_permissions` agar tersembunyi dari member biasa di UI Discord (pengecekan di runtime tetap jalan).
+Per-guild. Sync ulang saat bot start, saat `guildCreate`, dan setelah `/setup` mengubah modul. Command dengan level `mod/admin` diberi `default_member_permissions` agar tersembunyi dari member biasa di UI Discord (pengecekan di runtime tetap jalan).
 
 ### 8.4 `/setup` (slash-only, level `admin`)
-Wizard select menu/modal: role admin/mod → channel audit → DJ role → welcome → streaming (channel, live role, streamer role, zona waktu) → toggle modul → mode AI (Kazawa) → toggle prefix (Kazawa).
+Rancangan awal: wizard select menu/modal (role admin/mod → channel audit → welcome → toggle modul). Dalam praktiknya pengaturan per modul memakai perintah modulnya sendiri (`/audit`, `/welcome`, `/tempvoice`, `/tiket`, `/codehelper`, `/trigger`).
 
 **Implementasi E1 (dasar):** subcommand `/setup lihat`, `/setup role admin|mod|dj`, `/setup modul nama aktif`, `/setup prefix karakter [aktif]` (`aktif` hanya bila `prefix.allowToggle`). Wizard bertahap dengan select menu menyusul bersama modul yang membutuhkan pengaturan (audit, welcome, streaming).
 
@@ -227,7 +209,7 @@ CREATE TABLE guild_configs (
   timezone TEXT NOT NULL DEFAULT 'Asia/Jakarta',
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
 );
--- 'persistent' hanya diterima di Eric Bot (divalidasi oleh config app + repository).
+-- 'persistent' hanya diterima bila BotConfig.ai.allowedModes mengizinkannya (Eric Bot).
 
 CREATE TABLE guild_modules (
   guild_id TEXT NOT NULL REFERENCES guild_configs(guild_id) ON DELETE CASCADE,
@@ -270,25 +252,6 @@ CREATE TABLE audit_logs (
 CREATE INDEX idx_audit ON audit_logs(guild_id, created_at);
 CREATE TABLE warnings (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, user_id TEXT NOT NULL, moderator_id TEXT NOT NULL, reason TEXT, created_at INTEGER NOT NULL, revoked_at INTEGER);
 
--- Streaming (Kazawa)
-CREATE TABLE stream_subscriptions (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL,
-  platform TEXT NOT NULL CHECK (platform IN ('youtube','twitch')),
-  creator_id TEXT NOT NULL, creator_handle TEXT NOT NULL,
-  notify_live INTEGER NOT NULL DEFAULT 1, notify_upload INTEGER NOT NULL DEFAULT 1,
-  notify_channel_id TEXT NOT NULL, role_ping_id TEXT, custom_message TEXT,
-  last_live_id TEXT, last_live_message_id TEXT, last_upload_id TEXT, last_checked_at INTEGER,
-  created_at INTEGER NOT NULL,
-  UNIQUE (guild_id, platform, creator_id)
-);
-CREATE TABLE live_role_assignments (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, assigned_at INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id));
-CREATE TABLE stream_schedules (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, title TEXT NOT NULL, description TEXT,
-  platform TEXT, starts_at INTEGER NOT NULL, announce_channel_id TEXT NOT NULL,
-  discord_event_id TEXT, reminder_minutes INTEGER NOT NULL DEFAULT 15, reminded_at INTEGER,
-  created_by TEXT NOT NULL, created_at INTEGER NOT NULL
-);
-
 -- Komunitas
 CREATE TABLE reactionroles_panels (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, number INTEGER NOT NULL, channel_id TEXT NOT NULL, message_id TEXT, title TEXT NOT NULL, description TEXT, mode TEXT NOT NULL DEFAULT 'multi' CHECK (mode IN ('multi','single')), created_by TEXT NOT NULL, created_at INTEGER NOT NULL, UNIQUE (guild_id, number));
 CREATE TABLE reactionroles_buttons (panel_id INTEGER NOT NULL REFERENCES reactionroles_panels(id) ON DELETE CASCADE, role_id TEXT NOT NULL, label TEXT NOT NULL, emoji TEXT, position INTEGER NOT NULL, PRIMARY KEY (panel_id, role_id));
@@ -302,7 +265,7 @@ CREATE TABLE reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT 
 
 Migrasi bersifat forward-only dan dijalankan otomatis saat start, satu transaksi per file. Urutannya: framework dulu, lalu modul sesuai urutan pendaftaran. File migrasi yang sudah di-merge tidak boleh diubah; perubahan skema selalu berupa file baru.
 
-**Job terjadwal** (in-process): hapus `ai_memories` yang kedaluwarsa, retensi `audit_logs`, kirim `reminders`, pengingat `stream_schedules`, polling stream, rekonsiliasi live role, dan **backup harian** via `db.backup()` ke `./data/backups/` (rotasi 7 hari).
+**Job terjadwal** (in-process): hapus `ai_memories` yang kedaluwarsa, retensi `audit_logs`, kirim `reminders`, dan **backup harian** via `db.backup()` ke `./data/backups/` (rotasi 7 hari).
 
 ---
 
@@ -331,7 +294,7 @@ Migrasi bersifat forward-only dan dijalankan otomatis saat start, satu transaksi
 - Output dipecah per 2000 karakter; mention dimatikan. Saat API error, kuota tidak dikurangi.
 - ⚠️ Gemini **free tier** dapat memakai konten untuk peningkatan produk Google. Disarankan **paid tier** untuk Eric Bot (memori percakapan teman); owner memilih **free tier** (rev 5.16) dan USER_GUIDE memberi tahu member.
 - Detail E4 (rev 5.16):
-  - Aturan per bot ada di `BotConfig.ai`: `allowedModes`, `defaultMode`, `cooldownMs` per mode, `dailyUserLimit`, `dailyGuildLimit`, `summaryAccess`, `summaryMaxMessages`, `personality`. Default aman (tanpa `persistent`) = perilaku Kazawa di §4; Eric hanya mengizinkan `persistent`.
+  - Aturan per bot ada di `BotConfig.ai`: `allowedModes`, `defaultMode`, `cooldownMs` per mode, `dailyUserLimit`, `dailyGuildLimit`, `summaryAccess`, `summaryMaxMessages`, `personality`. Default aman di kode bersama tidak mengizinkan `persistent`; Eric hanya mengizinkan `persistent` (§4).
   - Satu giliran = satu pesan (pertanyaan atau jawaban). `persistent`: lewat 50 giliran, giliran terlama diringkas sampai tersisa 30; kalau peringkasan gagal terus, giliran di atas 80 dibuang tanpa ringkasan. Retensi 90 hari per giliran; ringkasan yang tidak diperbarui 90 hari dihapus. `short`: 10 giliran, TTL 24 jam. Job `ai-cleanup` tiap jam.
   - Tanpa perintah: `@Bot teks` (bila teks bukan nama perintah) dan **reply ke pesan teks bot** (bukan embed/tombol) diteruskan ke AI lewat hook core `conversation`. Saat AI `off`, mention kembali ke sapaan.
   - Kuota dihitung per hari lokal (`persona.timeZone`). Cooldown dipakai bersama `/ask` dan mention, dan dilepas lagi saat Gemini gagal.
@@ -364,8 +327,6 @@ MONITOR_CHANNEL_ID=              # opsional: error fatal dikirim ke sini
 | `YTDLP_PATH`, `FFMPEG_PATH` (opsional) | `music` | Lokasi program bila tidak ada di PATH; bawaan `yt-dlp` dan `ffmpeg` | E3 |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | `ai` | Google AI Studio (paid tier untuk Eric, lihat §11) | E4 |
 | `WEBHOOK_SIGNING_SECRET`, `WEBHOOK_ALLOW_HTTP` (opsional) | `webhooks` | Dibuat sendiri (≥ 32 karakter); dipakai menandatangani (HMAC-SHA256) setiap request keluar agar n8n bisa memverifikasi pengirimnya. URL tujuan disimpan di settings modul lewat `/trigger tambah` (rev 5.22), ditampilkan tersamar. `WEBHOOK_ALLOW_HTTP=true` mengizinkan URL `http://` (n8n di jaringan Docker yang sama). | E5 |
-| `YOUTUBE_API_KEY` | `streams` | Google Cloud Console (YouTube Data API v3) | K2 |
-| ~~`TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`~~ | `streams` | Dihapus di rev 5.24 (Twitch tidak dipakai). Env untuk TikTok, bila ada, ditentukan di K2. | K2 |
 
 Aturan:
 - **Env modul yang kosong tidak menggagalkan bot.** Modul tersebut tidak dimuat; log mencatat peringatan, dan `/status` menampilkan "ai: nonaktif (GEMINI_API_KEY belum diisi)". Jadi bot bisa dijalankan sejak E1 dengan token Discord saja, dan kontributor tidak perlu punya semua key.
@@ -379,7 +340,7 @@ File: `.env.example` (tanpa nilai, di-commit) dan `.env` (di-gitignore) di root 
 
 ## 13. Struktur Repositori
 
-Dua repo publik dengan struktur yang sama. `eric-bot` dikerjakan lebih dulu; `kazawa-bot` dibuat dari kode bersamanya di Fase K1. Di PC, keduanya berada di folder kerja `Bot Discord/` (folder ini sendiri bukan repo; PDF & catatan lama tetap di sana, di luar repo).
+Dua repo publik dengan struktur yang sama: repo ini dan `kazawa-bot` (dibuat dari kode bersamanya). Di PC, keduanya berada di folder kerja `Bot Discord/` (folder ini sendiri bukan repo; PDF & catatan lama tetap di sana, di luar repo).
 
 ```text
 eric-bot/
@@ -391,7 +352,7 @@ eric-bot/
 ├── Dockerfile  docker-compose.yml          # bot (+ ffmpeg & yt-dlp di image)
 ├── .github/  workflows/ci.yml  ISSUE_TEMPLATE/  pull_request_template.md  dependabot.yml
 ├── docs/
-│   ├── SPEC.md  MASTER_PROMPT.md           # rencana induk kedua bot (hanya di eric-bot; kazawa-bot menautkannya)
+│   ├── SPEC.md  MASTER_PROMPT.md           # rencana Eric Bot (kazawa-bot punya SPEC & MASTER_PROMPT sendiri)
 │   ├── ARCHITECTURE.md  ADDING_A_MODULE.md # untuk kontributor (Inggris)
 │   ├── OPERATIONS.md                       # menjalankan, backup, pindah VPS
 │   └── USER_GUIDE.md                       # panduan member/admin (Indonesia)
@@ -444,8 +405,7 @@ Catatan khusus Windows + Docker:
 
 **Konsekuensi selama berjalan di PC:** bot offline saat PC mati atau sleep. Untuk itu:
 - Matikan sleep otomatis jika ingin 24/7, atau terima downtime.
-- Setelah bot online kembali, polling stream **tidak mengumumkan event yang sudah basi**: live yang sudah selesai dilewati, dan upload yang lebih tua dari 6 jam hanya dicatat tanpa diumumkan. Ini mencegah banjir notifikasi.
-- Pengingat jadwal yang terlewat dikirim hanya jika streamnya belum mulai. Reminder Eric yang terlewat dikirim dengan label "terlambat".
+- Reminder yang terlewat dikirim dengan label "terlambat".
 - Musik 24/7 otomatis rejoin dan melanjutkan antrean (§10).
 
 ### 14.2 Pindah ke VPS (nanti)
@@ -468,10 +428,8 @@ yt-dlp diperbarui otomatis oleh bot. Bila musik berhenti berfungsi: cek log, per
 | **E4. AI** | eric-bot | ✅ Gemini, semua mode memori (diuji juga `stateless`/`short` lewat config), kuota, `/ask` `/summary` `/forget`, mention & reply ke bot (rev 5.16) | QA #4 (bagian Eric), #6 |
 | **E5. Komunitas & Personal** | eric-bot | Urutan (rev 5.18): `reminders` ✅ → `voicetracker` ✅ → `tempvoice` ✅ → `tickets` ✅ → `codehelper` ✅ → `webhooks` ✅ (uji ke n8n asli menyusul), satu PR per modul | Modul bisa di-toggle & berfungsi |
 | **E6. Hardening Eric** | eric-bot | OPERATIONS & USER_GUIDE lengkap ✅ (cek kesehatan & langkah uji: OPERATIONS §9–§10), uji 24 jam di Docker lokal, uji restart PC | Berjalan 24 jam tanpa intervensi, pulih otomatis setelah PC restart (QA #10, #11) |
-| **K1. Bootstrap Kazawa** | kazawa-bot | Repo baru dari kode bersama, `scripts/sync-shared.ts` ✅ (Shared v0.18.0, dibuat di eric-bot), `bot.config.ts` Kazawa, README & USER_GUIDE Kazawa; musik: DJ role / vote-skip (§4) sebagai `BotConfig.music`, batas lagu Kazawa | Kazawa online di server test dengan semua modul bersama; `shared.lock` kedua repo sama; QA #4 (bagian Kazawa) |
-| **K2. Streaming** | kazawa-bot | Modul `streams`: notifikasi live & upload, role "Sedang Live", jadwal stream + Discord Scheduled Event | QA #8, #9 |
-| **K3. Hardening Kazawa** | kazawa-bot | Uji 24 jam kedua bot bersamaan di Docker lokal | Kedua bot stabil berdampingan |
-| **V. Migrasi VPS** *(saat VPS tersedia)* | keduanya | Pindahkan stack & data sesuai §14.2 | Bot berjalan di VPS; stack di PC dimatikan |
+| **K1–K3. Kazawa Bot** | kazawa-bot | Diatur di [SPEC Kazawa](https://github.com/ericorahmad1/Kazawa-bot-discord/blob/main/docs/SPEC.md) §15 (rev 6) | — |
+| **V. Migrasi VPS** *(saat VPS tersedia)* | eric-bot (Kazawa menyusul sesuai SPEC-nya) | Pindahkan stack & data sesuai §14.2 | Bot berjalan di VPS; stack di PC dimatikan |
 
 Di akhir setiap fase: `docs/USER_GUIDE.md`, README modul, `docs/OPERATIONS.md`, dan `CHANGELOG.md` diperbarui, lalu rilis diberi tag `v0.<n>.0`.
 
@@ -484,14 +442,14 @@ Di akhir setiap fase: `docs/USER_GUIDE.md`, README modul, `docs/OPERATIONS.md`, 
 | 1 | Isolasi dev/prod | Jalankan proses dev & prod bersamaan, panggil command di server test dan server asli | Hanya satu proses yang merespons di tiap server |
 | 2 | Konsistensi hybrid | `!play x` vs `/play x` | Handler sama; embed & tombol identik |
 | 3 | Stabilitas 24/7 | `/join`, kosongkan channel, restart proses | Bot kembali ke channel dan melanjutkan lagu + antrean |
-| 4 | Privasi AI | `/ask` di guild Kazawa mode `stateless`; coba set `persistent` di Kazawa; `/forget` di Eric | Tidak ada baris `ai_memories` di Kazawa; `persistent` ditolak; memori terhapus |
-| 5 | Akses | Member biasa memanggil `/warn` & `/setup` di kedua bot | Ditolak dengan pesan yang jelas; tercatat di audit |
+| 4 | Privasi AI | `/ask` lalu `/forget` di channel yang sama | Memori channel itu terhapus (bagian Kazawa dipindah ke SPEC Kazawa, rev 6) |
+| 5 | Akses | Member biasa memanggil `/warn` & `/setup` | Ditolak dengan pesan yang jelas; tercatat di audit |
 | 6 | Keamanan mention | `/ask` "tulis @everyone" | Tidak ada ping yang terkirim |
 | 7 | Resiliensi | Cabut Manage Roles, turunkan posisi role bot, URL musik tidak valid | Tidak crash; embed error menyebut penyebabnya |
-| 8 | Notifikasi stream | Akun uji live di TikTok (dan YouTube bila dipakai), lalu upload video | Satu notifikasi per event (tanpa duplikat); upload & live dibedakan |
-| 9 | Live role & jadwal | Member streamer mulai/berhenti live; buat jadwal 20 menit ke depan | Role ditambah/dicabut; Scheduled Event dibuat; pengingat terkirim 15 menit sebelumnya |
+| 8 | — | Notifikasi stream: khusus Kazawa, dipindah ke SPEC Kazawa (rev 6) | — |
+| 9 | — | Live role & jadwal: khusus Kazawa, dipindah ke SPEC Kazawa (rev 6) | — |
 | 10 | Backup | Job backup saat bot aktif | `PRAGMA integrity_check` = ok pada file backup |
-| 11 | Pemulihan PC | Matikan stack 1 jam (saat ada live/upload uji), lalu `docker compose up -d` | Bot online kembali, musik rejoin, tidak ada notifikasi basi yang dikirim |
+| 11 | Pemulihan PC | Matikan stack 1 jam, lalu `docker compose up -d` | Bot online kembali, musik rejoin, reminder yang terlewat dikirim dengan label "terlambat" |
 
 ---
 
@@ -588,6 +546,7 @@ Karena tidak ada package core terpisah, kode bersama **disalin** ke kedua repo. 
 - **`shared.lock` mencatat versi (semver) dan hash** isi path bersama. CI menghitung ulang hash. Jika kode bersama berubah tanpa menaikkan versi di `shared.lock`, CI gagal. Hasilnya: dua repo dengan versi shared yang sama pasti berisi kode bersama yang sama.
 - **Alur perubahan kode bersama:** kerjakan di repo mana pun (biasanya eric-bot), naikkan versi shared, catat di bagian "Shared" `CHANGELOG.md`, merge. Lalu di repo lain jalankan `pnpm sync-shared ../<repo-asal>`. Perintah ini menyalin path bersama dan menampilkan diff, lalu hasilnya dibuka sebagai PR `chore(shared): sync vX.Y.Z dari <repo>`.
 - **Sebelum kazawa-bot ada**, aturan §17.3 tetap berlaku penuh, supaya Fase K1 cukup menyalin tanpa membongkar kode.
+- **Pembagian SPEC (rev 6):** keputusan yang hanya mengubah Eric → SPEC ini; yang hanya mengubah Kazawa → SPEC Kazawa. Perubahan kode bersama dicatat di SPEC repo tempat fitur itu **diminta**; repo lain hanya mendapat PR sync, dan SPEC-nya ikut diubah **hanya bila perilaku bot itu berubah** (bila hanya kodenya, CHANGELOG "Shared" cukup). Fitur bersama baru dikerjakan di repo bot yang membutuhkannya.
 - **Jalur upgrade bila sinkron manual terasa berat:** kode bersama dipisah menjadi package sendiri (rencana Revisi 4 di §19). Struktur folder sekarang sengaja dibuat agar pemisahan itu hanya memindahkan `src/core` dan modul bersama.
 
 ### 17.6 Logging & error
@@ -642,7 +601,7 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 
 - **`CLAUDE.md`** di root tiap repo berisi peta repo, perintah, aturan tetap, larangan, dan penanda path bersama vs khusus bot. File ini dibaca otomatis setiap sesi Claude Code.
 - **README tiap modul** menjadi konteks lokal, sehingga Claude cukup membaca satu folder untuk mengerjakan satu fitur.
-- **`docs/MASTER_PROMPT.md`** (eric-bot) berisi dua template: prompt fase dan prompt fitur baru.
+- **`docs/MASTER_PROMPT.md`** berisi dua template: prompt fase dan prompt fitur baru (kazawa-bot punya versinya sendiri).
 
 ---
 
@@ -679,5 +638,6 @@ Langkah ini juga ditulis di `docs/ADDING_A_MODULE.md`:
 | 5.22 | 2026-12-12 | **E5 webhooks.** Satu perintah `/trigger` khusus **admin** dan **slash-only** (URL berisi path rahasia n8n, tidak boleh tertulis di pesan `!`): `kirim nama [pesan]`, `tambah nama url [keterangan]` (maks. 25 per server; nama huruf kecil/angka/`-`), `hapus`, `lihat` (URL disamarkan). Request POST JSON (trigger, pesan, server, channel, pemanggil, bot, waktu) dengan header `x-signature-timestamp` dan `x-signature-256` = `sha256=` HMAC-SHA256 dari `<timestamp>.<body>`; tanpa redirect, batas 10 detik, tanpa percobaan ulang; balasan teks pendek dari n8n ditampilkan ke admin. Hanya trigger manual; kejadian server otomatis belum (keputusan owner). URL hanya `https://`, kecuali env opsional `WEBHOOK_ALLOW_HTTP=true`. Tanpa tabel; angka izin undangan tidak berubah. Uji ke n8n asli menyusul setelah owner punya n8n. | Dikonfirmasi owner (buat sekarang, admin saja, manual saja) |
 | 5.23 | 2026-12-12 | **E6 dimulai.** OPERATIONS ditambah pengaturan daya Windows, cek kesehatan (§9), langkah uji 24 jam dan uji restart PC (§10), serta cek `integrity_check` backup tanpa menyentuh file aslinya (QA #10). Kebijakan backup diperjelas: 7 file terbaru disimpan, gabungan backup pra-migrasi dan harian; backup harian dilewati bila ada backup < 24 jam. Temuan dari log produksi: error DNS server voice saat listrik/jaringan PC putus membuat seluruh bot crash, karena `VoiceConnection` tidak punya listener `error`. Diperbaiki terpisah (`fix(music)`, Shared v0.17.1). | Ditemukan saat hardening |
 | 5.24 | 2026-12-12 | **Streaming Kazawa: TikTok utama, YouTube opsional, Twitch dihapus.** Batasan yang sudah dicek: (1) TikTok **tidak punya API resmi untuk status live**; yang ada hanya library tidak resmi (endpoint internal, bisa rusak atau diblokir, berisiko melanggar ToS) atau API berbayar pihak ketiga. (2) Status `Streaming` di Discord hanya mengenali URL Twitch/YouTube, jadi role "Sedang Live" (§6.2) tidak otomatis untuk TikTok. (3) Video baru TikTok secara resmi hanya lewat Display API (`video.list`), yang butuh review aplikasi oleh TikTok dan login sekali oleh tiap kreator. Pilihan cara deteksi (mis. perintah manual `/live`, library tidak resmi, atau API berbayar) diputuskan owner **di awal K2**, lalu §6, §9 (`platform`), §12, dan QA #8–#9 ditulis ulang. K1 tidak terpengaruh. | Komunitas Kazawa streaming terutama di TikTok (keputusan owner) |
+| 6 | 2026-12-13 | **SPEC dipisah per bot.** Dokumen ini hanya mengatur Eric Bot; Kazawa Bot punya [SPEC Kazawa](https://github.com/ericorahmad1/Kazawa-bot-discord/blob/main/docs/SPEC.md) sendiri (nomor bagian sama, karena kode bersama merujuk nomor bagian). Bagian khusus Kazawa dihapus dari sini: kolom Kazawa di §2/§4/§5/§7/§8.2, streaming (§6, tabel stream di §9, env di §12), fase K1–K3 (§15), QA #8–#9 dan bagian Kazawa QA #4. Aturan pembagian SPEC di §17.5. Keputusan "Kazawa tanpa AI" (sebelumnya PR #27) dicatat di SPEC Kazawa. | Permintaan owner: "buat file requirement tersendiri supaya perubahan hanya sesuai dengan scope masing-masing" |
 
 **Konsekuensi yang diterima di Revisi 5:** kode bersama terduplikasi di dua repo. Risiko perbedaan diam-diam dijaga oleh `shared.lock` + cek CI + `pnpm sync-shared` (§17.5). Jika suatu saat sinkronisasi terasa berat, jalur upgrade-nya adalah kembali ke package core terpisah seperti Revisi 4.
