@@ -53,6 +53,14 @@ export interface BotConfig {
     maxTrackMinutes: number;
     /** A playlist link adds at most this many tracks. */
     playlistLimit: number;
+    /**
+     * Who may use /skip and /stop (and the ⏭️ ⏹️ buttons), SPEC §10.
+     * `open`: everyone in the bot's voice channel. `dj-vote`: mods, the DJ role
+     * and whoever asked for the playing track act at once; anyone else adds a
+     * vote, which passes when more than half of the listeners agree (with 2 or
+     * fewer listeners anyone acts at once).
+     */
+    skipRule: 'open' | 'dj-vote';
   };
   /** AI rules (SPEC §4, §11). */
   ai: {
@@ -154,6 +162,7 @@ export function defineBotConfig(input: BotConfigInput): BotConfig {
       maxPerUser: 20,
       maxTrackMinutes: 180,
       playlistLimit: 50,
+      skipRule: 'open',
       ...input.music,
     },
     ai,

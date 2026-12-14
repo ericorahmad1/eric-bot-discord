@@ -18,8 +18,15 @@ export const botConfig = defineBotConfig({
   // (and the name/avatar in the Developer Portal); id stays so data is kept.
   // Friends' server: keep message text of deletes/edits, for 180 days (SPEC §4).
   audit: { retentionDays: 180, storeMessageContent: true },
-  // Music limits confirmed by the owner (SPEC §4); skipping is open to everyone for now.
-  music: { maxQueue: 100, maxPerUser: 20, maxTrackMinutes: 180, playlistLimit: 50 },
+  // Music limits confirmed by the owner (SPEC §4). /skip and /stop stay open to
+  // every listener (no DJ role / vote-skip; that is Kazawa Bot's `dj-vote`).
+  music: {
+    maxQueue: 100,
+    maxPerUser: 20,
+    maxTrackMinutes: 180,
+    playlistLimit: 50,
+    skipRule: 'open',
+  },
   // AI memory per channel, kept 90 days (SPEC §4). Only Eric Bot may use persistent.
   ai: {
     allowedModes: ['persistent'],

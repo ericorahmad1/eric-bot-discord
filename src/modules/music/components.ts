@@ -1,8 +1,8 @@
 import { defineComponent, errorEmbed, infoEmbed, type ComponentContext } from '#core';
-import { escapeMarkdown, MessageFlags } from 'discord.js';
-import { checkControl } from './control.js';
+import { MessageFlags } from 'discord.js';
+import { checkControl, requestSkipStop } from './control.js';
 import type { GuildPlayer } from './player.js';
-import { BUTTON, nowPlayingEmbed, playerButtons, trackLink } from './views.js';
+import { BUTTON, nowPlayingEmbed, playerButtons, skipStopText } from './views.js';
 
 /** Player buttons follow the same rule as the commands: be in the bot's voice channel. */
 async function withControl(
@@ -26,8 +26,6 @@ async function redraw(context: ComponentContext, player: GuildPlayer): Promise<v
   });
 }
 
-const who = (context: ComponentContext) => escapeMarkdown(context.interaction.member.displayName);
-
 export const pauseButton = defineComponent({
   id: BUTTON.pause,
   handle: (context) =>
@@ -44,42 +42,27 @@ export const pauseButton = defineComponent({
     }),
 });
 
-export const skipButton = defineComponent({
-  id: BUTTON.skip,
-  handle: (context) =>
-    withControl(context, async (player) => {
-      const current = player.queue.current;
-      player.skip();
-      await context.interaction.reply({
-        embeds: [
-          infoEmbed(
-            context.module.botConfig,
-            undefined,
-            `⏭️ **${who(context)}** melewati ${current ? trackLink(current.track) : 'lagu'}.`,
-          ),
-        ],
-        allowedMentions: { parse: [] },
-      });
-    }),
-});
+/** ⏭️ and ⏹️ follow /skip and /stop: act at once, or add a vote (SPEC §10). */
+const skipOrStop = (action: 'skip' | 'stop') => (context: ComponentContext) =>
+  withControl(context, async (player) => {
+    const { interaction, module } = context;
+    const outcome = requestSkipStop(
+      module,
+      player,
+      { member: interaction.member, guildConfig: context.guildConfig, canUse: context.canUse },
+      action,
+    );
+    const answer = skipStopText(action, outcome, interaction.member.displayName);
+    await interaction.reply({
+      embeds: [infoEmbed(module.botConfig, undefined, answer.text)],
+      allowedMentions: { parse: [] },
+      ...(answer.private ? { flags: MessageFlags.Ephemeral } : {}),
+    });
+  });
 
-export const stopButton = defineComponent({
-  id: BUTTON.stop,
-  handle: (context) =>
-    withControl(context, async (player) => {
-      player.stop();
-      await context.interaction.reply({
-        embeds: [
-          infoEmbed(
-            context.module.botConfig,
-            undefined,
-            `⏹️ **${who(context)}** menghentikan musik dan mengosongkan antrean.`,
-          ),
-        ],
-        allowedMentions: { parse: [] },
-      });
-    }),
-});
+export const skipButton = defineComponent({ id: BUTTON.skip, handle: skipOrStop('skip') });
+
+export const stopButton = defineComponent({ id: BUTTON.stop, handle: skipOrStop('stop') });
 
 export const loopButton = defineComponent({
   id: BUTTON.loop,
