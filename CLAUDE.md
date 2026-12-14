@@ -2,8 +2,11 @@
 
 Eric Bot: a Discord bot (discord.js 14, TypeScript strict, Node 24, SQLite via
 better-sqlite3). The plan is `docs/SPEC.md` (Indonesian), the single source of
-truth for scope; read the relevant section before writing code. Phases are in
-SPEC §15; plan changes are recorded in SPEC §19.
+truth for Eric Bot's scope; read the relevant section before writing code.
+Phases are in SPEC §15; plan changes are recorded in SPEC §19. Kazawa Bot has
+its own SPEC in the kazawa-bot repository: a Kazawa-only decision never goes
+here. Shared-code changes are recorded in the SPEC of the bot that asked for
+them (SPEC §17.5).
 
 ## Commands
 
