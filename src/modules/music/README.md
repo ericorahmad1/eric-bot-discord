@@ -2,29 +2,40 @@
 
 Plays music from YouTube, YouTube Music and SoundCloud, keeps the bot in a
 voice channel around the clock, and picks the music up again after a restart.
-Phases E3a (24/7), E3b (player) and E3c (restore) are done; DJ role /
-vote-skip comes with Kazawa Bot (K1). See SPEC §10.
+Phases E3a (24/7), E3b (player), E3c (restore) and the DJ role / vote-skip
+(K1) are done. See SPEC §10.
 
 ## Commands
 
-| Command                    | Access     | Description                                                              |
-| -------------------------- | ---------- | ------------------------------------------------------------------------ |
-| `/play <lagu> [sumber]`    | everyone   | Search or link; joins the caller's voice channel. Prefix: `!play`, `!p`   |
-| `/skip`                    | listeners  | Skip the current track                                                   |
-| `/stop`                    | listeners  | Stop and clear the queue; the bot goes home (24/7) or leaves             |
-| `/pause`, `/resume`        | listeners  | Pause / continue                                                         |
-| `/volume [nilai]`          | listeners  | 1–150 %, saved per guild (default 80). Without a value: show it          |
-| `/loop <mode>`             | listeners  | `mati`, `lagu` (this track), `antrean` (whole queue)                     |
-| `/shuffle`                 | listeners  | Shuffle the waiting tracks                                               |
-| `/remove <nomor>`          | listeners  | Remove a track by its number in `/queue`                                 |
-| `/queue [halaman]`         | everyone   | The queue, 10 per page (`!q`)                                            |
-| `/nowplaying`              | everyone   | Current track with progress (`!np`)                                      |
-| `/join [channel]`          | `mod`      | Stay in a voice channel 24/7 (default: the caller's)                     |
-| `/leave`                   | `mod`      | Leave voice and turn 24/7 off                                            |
+| Command                 | Access    | Description                                                             |
+| ----------------------- | --------- | ----------------------------------------------------------------------- |
+| `/play <lagu> [sumber]` | everyone  | Search or link; joins the caller's voice channel. Prefix: `!play`, `!p` |
+| `/skip`                 | listeners | Skip the current track (may need a vote, see below)                     |
+| `/stop`                 | listeners | Stop and clear the queue; the bot goes home (24/7) or leaves (idem)     |
+| `/pause`, `/resume`     | listeners | Pause / continue                                                        |
+| `/volume [nilai]`       | listeners | 1–150 %, saved per guild (default 80). Without a value: show it         |
+| `/loop <mode>`          | listeners | `mati`, `lagu` (this track), `antrean` (whole queue)                    |
+| `/shuffle`              | listeners | Shuffle the waiting tracks                                              |
+| `/remove <nomor>`       | listeners | Remove a track by its number in `/queue`                                |
+| `/queue [halaman]`      | everyone  | The queue, 10 per page (`!q`)                                           |
+| `/nowplaying`           | everyone  | Current track with progress (`!np`)                                     |
+| `/join [channel]`       | `mod`     | Stay in a voice channel 24/7 (default: the caller's)                    |
+| `/leave`                | `mod`     | Leave voice and turn 24/7 off                                           |
 
-"Listeners" = anyone in the bot's voice channel (Eric Bot skips are open to
-everyone, SPEC §4). The "now playing" message has buttons ⏯️ ⏭️ ⏹️ 🔁 with the
-same rule.
+"Listeners" = anyone in the bot's voice channel. The "now playing" message
+has buttons ⏯️ ⏭️ ⏹️ 🔁 with the same rule.
+
+### Skip and stop: `BotConfig.music.skipRule` (`control.ts`, `vote.ts`)
+
+- `open` (default, Eric Bot): every listener skips and stops at once.
+- `dj-vote` (Kazawa Bot): mods and higher, members with the DJ role
+  (`/setup role dj`) and whoever asked for the playing track act at once.
+  With 2 human listeners or fewer anyone acts at once. Otherwise `/skip`,
+  `/stop`, ⏭️ and ⏹️ add a vote, and the action happens when more than half
+  of the human listeners voted (3 listeners → 2, 4 → 3, 5 → 3). Skip and stop
+  votes are counted apart. Votes belong to the playing track: they are dropped
+  when the track changes, and a voter who left the channel no longer counts.
+  Votes live in memory only.
 
 ### What `/play` accepts (`sources.ts`)
 
@@ -99,12 +110,12 @@ Discord's voice encryption (DAVE), required since March 2026.
 
 ## Events and jobs
 
-| Event / job        | What happens                                                         |
-| ------------------ | -------------------------------------------------------------------- |
-| `clientReady`      | Resume saved music, then rejoin the other 24/7 channels              |
-| `voiceStateUpdate` | Bot moved/disconnected by a member; nobody left listening → timer    |
-| `channelDelete`    | Home channel deleted → 24/7 off                                      |
-| `ytdlp-update`     | `yt-dlp -U` at start and every 24 h (logs the new version)           |
+| Event / job           | What happens                                                      |
+| --------------------- | ----------------------------------------------------------------- |
+| `clientReady`         | Resume saved music, then rejoin the other 24/7 channels           |
+| `voiceStateUpdate`    | Bot moved/disconnected by a member; nobody left listening → timer |
+| `channelDelete`       | Home channel deleted → 24/7 off                                   |
+| `ytdlp-update`        | `yt-dlp -U` at start and every 24 h (logs the new version)        |
 | `music-save-position` | Every 15 s: save the position of each playing track               |
 
 ## Environment
@@ -120,10 +131,10 @@ SPEC §10 for the steps (update, PO token, spare-account cookies).
 
 ## Tables
 
-| Table         | Description                                                           |
-| ------------- | --------------------------------------------------------------------- |
+| Table         | Description                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `music_state` | Per guild: 24/7 flag, home channel, volume; music channel, loop mode, playing track (JSON) and position for restore |
-| `music_queue` | The waiting tracks in order (track JSON, requester)                   |
+| `music_queue` | The waiting tracks in order (track JSON, requester)                                                                 |
 
 ## Permissions
 

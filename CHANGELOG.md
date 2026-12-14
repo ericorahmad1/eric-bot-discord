@@ -5,6 +5,9 @@ to code shared with Kazawa Bot (version in `shared.lock`).
 
 ## [Unreleased]
 
+### Shared (v0.19.0) — synced from kazawa-bot
+- **music**: DJ role / vote-skip, requested by Kazawa Bot (Kazawa SPEC §10). New `BotConfig.music.skipRule`: `open` (default) or `dj-vote`. With `dj-vote`, `/skip`, `/stop`, ⏭️ and ⏹️ act at once for mods, the DJ role and the track's requester, or when 2 or fewer people listen; anyone else adds a vote that passes when more than half of the human listeners agree. Votes are per track and kept in memory. **Eric Bot keeps `open`** (set explicitly in `bot.config.ts`): no behaviour change.
+
 ### Shared (v0.18.0)
 - New script **`pnpm sync-shared <path-to-other-repo> [--dry-run]`** (phase K1, SPEC §17.5): copies the other bot repository's shared code here. It adds, replaces and removes shared files, never touches either side's bot-only modules or bot-specific files, and ignores line-ending differences. shared.lock takes the other side's version, hash and shared paths and keeps this repository's `botOnlyModules`; the result is checked by hashing again. Refuses when the other repository has unbumped shared changes, when this one has, when this one is newer, or when both are the same folder. Lists `package.json` dependency versions that differ, since shared code may need them. `scripts/sync-shared.ts` is now a shared path.
 - `scripts/shared-lock.ts` exports its helpers (`readLock`, `computeHash`, `sharedFiles`, …) and runs only as a script; behaviour of `shared:check` / `shared:bump` is unchanged.

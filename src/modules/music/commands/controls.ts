@@ -1,10 +1,10 @@
 import { defineCommand, errorEmbed, infoEmbed, type CommandContext } from '#core';
-import { checkControl } from '../control.js';
+import { checkControl, requestSkipStop } from '../control.js';
 import type { GuildPlayer } from '../player.js';
 import { MusicRepository } from '../repository.js';
 import { musicFor } from '../service.js';
 import { LOOP_LABEL, type LoopMode } from '../track.js';
-import { nowPlayingEmbed, queueEmbed, trackLink } from '../views.js';
+import { nowPlayingEmbed, queueEmbed, skipStopText, trackLink } from '../views.js';
 
 const fail = (ctx: CommandContext, text: string) =>
   ctx.reply({ embeds: [errorEmbed(text)] }, { ephemeral: true });
@@ -25,25 +25,31 @@ async function withControl(
   await act(check.player);
 }
 
+/** /skip and /stop: act at once, or add a vote (SPEC §10). */
+const skipOrStop = (action: 'skip' | 'stop') => (ctx: CommandContext) =>
+  withControl(ctx, async (player) => {
+    const outcome = requestSkipStop(ctx.module, player, ctx, action);
+    const answer = skipStopText(
+      action,
+      outcome,
+      outcome.kind === 'vote' ? ctx.member.displayName : null,
+    );
+    await ctx.reply(
+      { embeds: [infoEmbed(ctx.botConfig, undefined, answer.text)] },
+      { ephemeral: answer.private },
+    );
+  });
+
 export const skipCommand = defineCommand({
   name: 'skip',
   description: 'Lewati lagu yang sedang diputar',
-  execute: (ctx) =>
-    withControl(ctx, async (player) => {
-      const current = player.queue.current;
-      player.skip();
-      await say(ctx, `⏭️ ${current ? trackLink(current.track) : 'Lagu'} dilewati.`);
-    }),
+  execute: skipOrStop('skip'),
 });
 
 export const stopCommand = defineCommand({
   name: 'stop',
   description: 'Hentikan musik dan kosongkan antrean',
-  execute: (ctx) =>
-    withControl(ctx, async (player) => {
-      player.stop();
-      await say(ctx, '⏹️ Musik dihentikan dan antrean dikosongkan.');
-    }),
+  execute: skipOrStop('stop'),
 });
 
 export const pauseCommand = defineCommand({

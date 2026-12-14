@@ -1,4 +1,4 @@
-import type { ModuleContext } from '#core';
+import { defineBotConfig, type AccessLevel, type BotConfig, type ModuleContext } from '#core';
 import {
   createTestContext,
   createTestModuleContext,
@@ -15,6 +15,7 @@ const HOME = '970000000000000001';
 const MUSIC = '970000000000000002';
 const TEXT = '970000000000000003';
 const BOT = '970000000000000009';
+const DJ = '970000000000000010';
 
 const fake = vi.hoisted(() => ({
   /** The channel the fake bot is in, updated by joinVoiceChannel. */
@@ -112,11 +113,11 @@ function voiceChannel(id: string) {
     joinable: true,
     isVoiceBased: () => true,
     permissionsFor: () => ({ has: () => true }),
-    members: new Collection<string, { user: { bot: boolean } }>(),
+    members: new Collection<string, { id: string; user: { bot: boolean } }>(),
   };
 }
 
-function world(results: Record<string, string | Error> = {}) {
+function world(results: Record<string, string | Error> = {}, botConfig?: BotConfig) {
   const channels = new Map<string, unknown>([
     [HOME, voiceChannel(HOME)],
     [MUSIC, voiceChannel(MUSIC)],
@@ -135,7 +136,7 @@ function world(results: Record<string, string | Error> = {}) {
     channels: { cache: channels },
     members: { me },
   };
-  const ctx = createTestModuleContext(module);
+  const ctx = createTestModuleContext(module, botConfig ? { botConfig } : {});
   (ctx as { client: unknown }).client = {
     user: { id: BOT },
     guilds: { cache: new Map([[TEST_GUILD_ID, guild]]) },
@@ -166,14 +167,22 @@ function world(results: Record<string, string | Error> = {}) {
     command: { execute: (c: never) => Promise<void> },
     options: Parameters<typeof createTestContext>[0]['options'] = {},
     inVoice: string | null = MUSIC,
+    caller: { userId?: string; roles?: string[]; access?: AccessLevel } = {},
   ) => {
+    const userId = caller.userId ?? 'human0';
     const test = createTestContext({
       module: ctx,
       options,
+      userId,
+      guildConfig: { djRoleId: DJ },
+      ...(caller.access ? { access: caller.access } : {}),
       overrides: {
         guild: guild as never,
         channel: { id: TEXT } as never,
         member: {
+          id: userId,
+          displayName: `Member ${userId}`,
+          roles: { cache: new Map((caller.roles ?? []).map((role) => [role, {}])) },
           voice: { channel: inVoice ? channels.get(inVoice) : null, channelId: inVoice },
         } as unknown as GuildMember,
       },
@@ -183,7 +192,9 @@ function world(results: Record<string, string | Error> = {}) {
   };
   const listen = (channelId: string, count = 1) => {
     const channel = channels.get(channelId) as ReturnType<typeof voiceChannel>;
-    for (let i = 0; i < count; i++) channel.members.set(`human${i}`, { user: { bot: false } });
+    for (let i = 0; i < count; i++) {
+      channel.members.set(`human${i}`, { id: `human${i}`, user: { bot: false } });
+    }
   };
   return { ctx, run, targets, listen, repo: new MusicRepository(ctx.db) };
 }
@@ -297,6 +308,89 @@ describe('controls', () => {
   it('says the queue is empty when nothing plays', async () => {
     const w = world();
     expect(text(await w.run(queueCommand))).toContain('Antrean kosong');
+  });
+});
+
+describe('DJ / vote-skip (skipRule dj-vote)', () => {
+  const voteConfig = defineBotConfig({
+    id: 'test-bot',
+    displayName: 'Test Bot',
+    music: { skipRule: 'dj-vote' },
+  });
+
+  /** "requester" asks for a then b; `listeners` members sit in the bot's channel. */
+  async function playing(listeners: number) {
+    const w = world({ 'ytsearch1:a': entry('a'), 'ytsearch1:b': entry('b') }, voteConfig);
+    await w.run(playCommand, { lagu: opt.string('a') }, MUSIC, { userId: 'requester' });
+    await w.run(playCommand, { lagu: opt.string('b') }, MUSIC, { userId: 'requester' });
+    w.listen(MUSIC, listeners);
+    const current = () => musicFor(w.ctx).get(TEST_GUILD_ID)?.queue.current?.track.title;
+    return { ...w, current };
+  }
+
+  it('makes a member vote when more than 2 listen, and skips on a majority', async () => {
+    const w = await playing(3);
+    const first = await w.run(skipCommand, {}, MUSIC, { userId: 'human1' });
+    expect(text(first)).toContain('**1/2** suara');
+    expect(w.current()).toBe('Song a');
+
+    const again = await w.run(skipCommand, {}, MUSIC, { userId: 'human1' });
+    expect(text(again)).toContain('sudah dihitung');
+    expect(again.replies[0]?.ephemeral).toBe(true);
+
+    const second = await w.run(skipCommand, {}, MUSIC, { userId: 'human2' });
+    expect(text(second)).toContain('dilewati');
+    expect(text(second)).toContain('Vote lolos (2/2)');
+    expect(w.current()).toBe('Song b');
+  });
+
+  it('lets the DJ role, mods and the requester skip at once', async () => {
+    const w = await playing(4);
+    expect(text(await w.run(skipCommand, {}, MUSIC, { userId: 'human1', roles: [DJ] }))).toContain(
+      'dilewati',
+    );
+    expect(w.current()).toBe('Song b');
+
+    const v = await playing(4);
+    await v.run(skipCommand, {}, MUSIC, { userId: 'human1', access: 'mod' });
+    expect(v.current()).toBe('Song b');
+
+    const r = await playing(4);
+    await r.run(skipCommand, {}, MUSIC, { userId: 'requester' });
+    expect(r.current()).toBe('Song b');
+  });
+
+  it('needs no vote with 2 listeners or fewer', async () => {
+    const w = await playing(2);
+    await w.run(skipCommand, {}, MUSIC, { userId: 'human1' });
+    expect(w.current()).toBe('Song b');
+  });
+
+  it('counts /stop votes apart from /skip votes, and forgets votes on a new track', async () => {
+    const w = await playing(4);
+    await w.run(skipCommand, {}, MUSIC, { userId: 'human1' });
+    const stop = await w.run(stopCommand, {}, MUSIC, { userId: 'human2' });
+    expect(text(stop)).toContain('menghentikan musik: **1/3** suara');
+
+    await w.run(skipCommand, {}, MUSIC, { userId: 'requester' });
+    expect(w.current()).toBe('Song b');
+    const fresh = await w.run(skipCommand, {}, MUSIC, { userId: 'human2' });
+    expect(text(fresh)).toContain('**1/3** suara');
+  });
+
+  it('does not count votes of members who left the channel', async () => {
+    const w = await playing(3);
+    await w.run(skipCommand, {}, MUSIC, { userId: 'human1' });
+    const channel = (
+      w.ctx.client.guilds.cache.get(TEST_GUILD_ID) as never as {
+        channels: { cache: Map<string, ReturnType<typeof voiceChannel>> };
+      }
+    ).channels.cache.get(MUSIC);
+    channel?.members.delete('human1');
+    channel?.members.set('human3', { id: 'human3', user: { bot: false } });
+    const next = await w.run(skipCommand, {}, MUSIC, { userId: 'human2' });
+    expect(text(next)).toContain('**1/2** suara');
+    expect(w.current()).toBe('Song a');
   });
 });
 

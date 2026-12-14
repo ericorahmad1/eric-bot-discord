@@ -6,6 +6,7 @@ import {
   escapeMarkdown,
   type EmbedBuilder,
 } from 'discord.js';
+import type { SkipStopOutcome } from './control.js';
 import { SOURCE_LABEL } from './sources.js';
 import { formatDuration, LOOP_LABEL, type LoopMode, type QueueItem, type Track } from './track.js';
 
@@ -126,4 +127,44 @@ export function queueEmbed(
   return embed.setDescription(lines.join('\n')).setFooter({
     text: `Halaman ${index}/${pages} · ${view.upcoming.length} lagu · total ±${formatDuration(known)} · Ulang: ${LOOP_LABEL[view.loop]}`,
   });
+}
+
+/**
+ * The answer to /skip, /stop and their buttons. `who` is the caller's display
+ * name for button clicks (the message is not tied to a command), else null.
+ * `private` answers go only to the caller.
+ */
+export function skipStopText(
+  action: 'skip' | 'stop',
+  outcome: SkipStopOutcome,
+  who: string | null,
+): { text: string; private: boolean } {
+  const name = who === null ? null : `**${escapeMarkdown(who)}**`;
+  const song = outcome.current ? trackLink(outcome.current.track) : 'lagu';
+  if (outcome.kind === 'vote') {
+    const tally = `**${outcome.count}/${outcome.needed}** suara`;
+    if (outcome.already) {
+      return {
+        text: `Suaramu sudah dihitung (${tally}). Tunggu pendengar lain ikut vote.`,
+        private: true,
+      };
+    }
+    const voter = name ?? 'Seseorang';
+    const text =
+      action === 'skip'
+        ? `🗳️ ${voter} ingin melewati ${song}: ${tally}. Pendengar lain bisa ikut vote dengan \`/skip\` atau tombol ⏭️.`
+        : `🗳️ ${voter} ingin menghentikan musik: ${tally}. Pendengar lain bisa ikut vote dengan \`/stop\` atau tombol ⏹️.`;
+    return { text, private: false };
+  }
+  const passed = outcome.vote ? ` Vote lolos (${outcome.vote.count}/${outcome.vote.needed}).` : '';
+  if (action === 'skip') {
+    const text = name
+      ? `⏭️ ${name} melewati ${song}.`
+      : `⏭️ ${outcome.current ? song : 'Lagu'} dilewati.`;
+    return { text: text + passed, private: false };
+  }
+  const text = name
+    ? `⏹️ ${name} menghentikan musik dan mengosongkan antrean.`
+    : '⏹️ Musik dihentikan dan antrean dikosongkan.';
+  return { text: text + passed, private: false };
 }

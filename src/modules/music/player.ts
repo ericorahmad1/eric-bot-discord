@@ -20,6 +20,7 @@ import { MusicRepository } from './repository.js';
 import type { PlayerSnapshot } from './repository.js';
 import type { LoopMode, QueueItem, Stream, Track } from './track.js';
 import { nowPlayingEmbed, playerButtons, trackLink, type PlayerView } from './views.js';
+import { VoteBox } from './vote.js';
 import { YtDlpError, type YtDlp } from './ytdlp.js';
 
 export const playerTiming = {
@@ -81,6 +82,8 @@ export function failureText(error: unknown): string {
 export class GuildPlayer {
   readonly queue = new TrackQueue();
   readonly audio: AudioPlayer;
+  /** Skip/stop votes for the playing track (`skipRule: 'dj-vote'`). */
+  readonly votes = new VoteBox();
   textChannelId: string | null = null;
   volume: number;
 
@@ -233,6 +236,7 @@ export class GuildPlayer {
 
   skip(): boolean {
     if (!this.queue.current) return false;
+    this.votes.clear();
     this.halt();
     void this.next('skipped');
     return true;
@@ -240,6 +244,7 @@ export class GuildPlayer {
 
   /** Clears the queue and hands the bot back (home channel or out of voice). */
   stop(): void {
+    this.votes.clear();
     this.queue.clear();
     this.halt();
     this.host.release(this.guildId);
